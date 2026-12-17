@@ -1,0 +1,453 @@
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Resi Transaksi";
+    var order = ViewBag.Order;
+    var items = ViewBag.Items as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+
+    string paymentStatus = order.PaymentStatus?.ToString() ?? "belum_bayar";
+    bool isPaid = paymentStatus == "lunas";
+    bool isExpired = paymentStatus == "expired";
+    DateTime? paymentExpiresAt = order.PaymentExpiresAt is DateTime expDt ? expDt : null;
+
+    string paymentMethod = order.PaymentMethod?.ToString() ?? "tunai";
+    string methodLabel = paymentMethod == "qris_toko" ? "QRIS Toko" : "Tunai";
+    string bannerSubtitle = isPaid
+        ? $"Status pesanan: Diterima · Pembayaran: Lunas ({methodLabel})"
+        : (isExpired
+            ? "Status pesanan: Dibatalkan · Pembayaran: Kedaluwarsa (melewati batas waktu 15 menit)"
+            : "Status pesanan: Diterima · Pembayaran: Belum Bayar");
+
+    DateTime createdAt = order.CreatedAt is DateTime dt ? dt : DateTime.Now;
+    string tanggalLabel = createdAt.ToString("d MMM yyyy, HH.mm", new System.Globalization.CultureInfo("id-ID"));
+    string tanggalThermal = createdAt.ToString("dd/MM/yyyy HH.mm");
+
+    int maxDays = 1;
+    foreach (var it in items)
+    {
+        int d = it.EstimatedDurationDays != null
+            ? Convert.ToInt32(it.EstimatedDurationDays)
+            : (int)Math.Ceiling(Convert.ToDouble(it.EstimatedHours ?? 24) / 24.0);
+        if (d > maxDays) maxDays = d;
+    }
+    string estimasiSiap = createdAt.AddDays(maxDays).ToString("dd/MM/yyyy");
+}
+
+<style>
+    .receipt-banner {
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        border-radius: 14px;
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: #065f46;
+        margin-bottom: 24px;
+    }
+    .receipt-banner.banner-expired {
+        background: #fef2f2;
+        border-color: #fecaca;
+        color: #991b1b;
+    }
+    .receipt-card {
+        background: #ffffff;
+        border: 1px solid #e6ebf2;
+        border-radius: 18px;
+        padding: 28px 30px;
+    }
+    .receipt-divider {
+        border-top: 1px dashed #d8e0eb;
+        margin: 16px 0;
+    }
+    .receipt-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        font-size: 13.5px;
+        margin-bottom: 9px;
+    }
+    .receipt-row .lbl {
+        color: #64748b;
+    }
+    .receipt-row .val {
+        color: #0f172a;
+        font-weight: 600;
+        text-align: right;
+    }
+    .btn-next-primary {
+        background: #0d52d6;
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        padding: 12px;
+        font-weight: 700;
+        font-size: 14px;
+        width: 100%;
+    }
+    .btn-next-primary:hover { background: #0a42b0; color: #fff; }
+    .btn-next-outline {
+        background: #fff;
+        color: #0d52d6;
+        border: 1.5px solid #d8e0eb;
+        border-radius: 12px;
+        padding: 11px;
+        font-weight: 600;
+        font-size: 14px;
+        width: 100%;
+        display: block;
+        text-align: center;
+        text-decoration: none;
+    }
+    .btn-next-outline:hover { background: #f8fafc; color: #0a42b0; }
+    .info-note-box {
+        background: #ffffff;
+        border: 1px solid #e6ebf2;
+        border-radius: 12px;
+        padding: 12px 14px;
+        font-size: 12px;
+        color: #475569;
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+    }
+    .countdown-box {
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        color: #92400e;
+        border-radius: 12px;
+        padding: 12px 14px;
+        font-size: 13px;
+        margin-top: 14px;
+        text-align: center;
+    }
+    .countdown-box.expired {
+        background: #fef2f2;
+        border-color: #fecaca;
+        color: #991b1b;
+    }
+
+    .print-modal-content {
+        border: none;
+        border-radius: 20px;
+        padding: 28px 30px;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.2);
+    }
+    .thermal-preview-bg {
+        background: #f1f5f9;
+        border-radius: 14px;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+    }
+    .thermal-paper {
+        background: #ffffff;
+        width: 260px;
+        padding: 18px 16px;
+        font-family: "Courier New", Courier, monospace;
+        font-size: 11px;
+        line-height: 1.45;
+        color: #0f172a;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    }
+    .thermal-line {
+        border-top: 1px dashed #64748b;
+        margin: 8px 0;
+    }
+    .thermal-flex {
+        display: flex;
+        justify-content: space-between;
+    }
+    .modal-field-box {
+        border: 1px solid #d8e0eb;
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 13.5px;
+        color: #0f172a;
+        background: #fff;
+        width: 100%;
+    }
+
+    @@media print {
+        body * { visibility: hidden; }
+        #thermalPrintArea, #thermalPrintArea * { visibility: visible; }
+        #thermalPrintArea {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 58mm;
+            box-shadow: none !important;
+            padding: 4mm !important;
+        }
+    }
+</style>
+
+<div class="receipt-banner @(isExpired ? "banner-expired" : "")">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <div>
+        <div class="fw-bold" style="font-size: 14.5px;">
+            @(isExpired ? $"Transaksi {order.OrderCode} kedaluwarsa" : $"Transaksi {order.OrderCode} berhasil disimpan")
+        </div>
+        <div style="font-size: 12.5px;">@bannerSubtitle</div>
+    </div>
+</div>
+
+<div class="row justify-content-center g-4">
+    <div class="col-md-5 col-lg-5">
+        <div class="receipt-card">
+            <div class="text-center mb-3">
+                <div class="fw-bold text-dark" style="font-size: 18px; letter-spacing: 0.5px;">MYKICKSBUDDY</div>
+                <div class="text-muted" style="font-size: 12px;">Cuci &amp; Perawatan Sepatu · Sleman, Yogyakarta</div>
+            </div>
+
+            <div class="receipt-divider"></div>
+
+            <div class="receipt-row">
+                <span class="lbl">No. Resi</span>
+                <span class="val">@order.OrderCode</span>
+            </div>
+            <div class="receipt-row">
+                <span class="lbl">Tanggal</span>
+                <span class="val">@tanggalLabel</span>
+            </div>
+            <div class="receipt-row">
+                <span class="lbl">Dilayani oleh</span>
+                <span class="val">@(order.HandlerName ?? "Staf")</span>
+            </div>
+            <div class="receipt-row">
+                <span class="lbl">Pelanggan</span>
+                <span class="val">@order.CustomerName</span>
+            </div>
+            <div class="receipt-row mb-0">
+                <span class="lbl">No. HP</span>
+                <span class="val">@order.CustomerPhone</span>
+            </div>
+
+            <div class="receipt-divider"></div>
+
+            @foreach (var it in items)
+            {
+                <div class="mb-2">
+                    <div class="receipt-row mb-0">
+                        <span class="text-dark">@it.ServiceName × @it.Qty</span>
+                        <span class="val">Rp @string.Format("{0:N0}", it.Subtotal).Replace(",", ".")</span>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace((string?)it.ShoeDescription) && (string?)it.ShoeDescription != "-")
+                    {
+                        <div class="text-muted" style="font-size: 12px;">@it.ShoeDescription</div>
+                    }
+                </div>
+            }
+
+            <div class="receipt-divider"></div>
+
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-secondary fw-semibold" style="font-size: 15px;">TOTAL</span>
+                <span class="fw-bold text-dark" style="font-size: 18px;">Rp @string.Format("{0:N0}", order.Total).Replace(",", ".")</span>
+            </div>
+
+            @if (isPaid)
+            {
+                <div class="receipt-row mb-1">
+                    <span class="lbl">@methodLabel</span>
+                    <span class="val">Rp @string.Format("{0:N0}", order.AmountReceived ?? order.Total).Replace(",", ".")</span>
+                </div>
+                @if (paymentMethod == "tunai")
+                {
+                    <div class="receipt-row mb-1">
+                        <span class="lbl">Kembalian</span>
+                        <span class="val">Rp @string.Format("{0:N0}", order.ChangeAmount ?? 0).Replace(",", ".")</span>
+                    </div>
+                }
+            }
+
+            <div class="receipt-row mb-0 mt-1">
+                <span class="lbl">Status</span>
+                <span class="fw-bold @(isPaid ? "text-success" : (isExpired ? "text-danger" : "text-warning"))">
+                    @(isPaid ? "LUNAS" : (isExpired ? "EXPIRED / DIBATALKAN" : "BELUM BAYAR"))
+                </span>
+            </div>
+
+            @if (!isPaid && !isExpired && paymentExpiresAt != null)
+            {
+                <div id="payment-countdown-box" class="countdown-box">
+                    Batas waktu pembayaran tersisa:<br />
+                    <strong id="payment-countdown" style="font-size: 20px; letter-spacing: 1px;">--:--</strong>
+                </div>
+            }
+            else if (isExpired)
+            {
+                <div class="countdown-box expired">
+                    Batas waktu pembayaran 15 menit telah habis. Pesanan otomatis dibatalkan.
+                </div>
+            }
+
+            <div class="receipt-divider"></div>
+
+            <div class="text-center text-muted" style="font-size: 11.5px;">
+                Cek status: masukkan nomor resi + nomor HP di halaman<br />Cek Pesanan.
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4 col-lg-4">
+        <div class="fw-bold text-dark mb-3" style="font-size: 16px;">Langkah berikutnya</div>
+
+        <button type="button" class="btn-next-primary mb-2" data-bs-toggle="modal" data-bs-target="#printReceiptModal">
+            Cetak Resi
+        </button>
+        <a asp-controller="Pos" asp-action="Index" class="btn-next-outline mb-2">Transaksi Baru</a>
+        <a asp-controller="Dashboard" asp-action="Index" class="btn-next-outline mb-3">Lihat Daftar Pesanan</a>
+
+        <div class="info-note-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="flex-shrink-0 mt-1"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span>Resi yang sama dapat dilihat pelanggan secara online di halaman Resi Digital.</span>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="printReceiptModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 720px;">
+        <div class="modal-content print-modal-content">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <h5 class="fw-bold mb-1" style="color: #0f172a; font-size: 20px;">Pratinjau Cetak Resi</h5>
+                    <div class="text-muted" style="font-size: 13px;">Printer thermal 58 mm · lebar 32 karakter</div>
+                </div>
+                <button type="button" class="btn-close mt-1" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="row g-4 align-items-start">
+                <div class="col-md-6">
+                    <div class="thermal-preview-bg">
+                        <div class="thermal-paper" id="thermalPrintArea">
+                            <div class="text-center">
+                                <div class="fw-bold">MYKICKSBUDDY</div>
+                                <div>Cuci &amp; Perawatan Sepatu</div>
+                                <div>Sleman, Yogyakarta</div>
+                            </div>
+                            <div class="thermal-line"></div>
+                            <div>No. Resi  : @order.OrderCode</div>
+                            <div>Tanggal   : @tanggalThermal</div>
+                            <div>Kasir     : @(order.HandlerName ?? "Staf")</div>
+                            <div>Pelanggan : @order.CustomerName</div>
+                            <div>No. HP    : @order.CustomerPhone</div>
+                            <div class="thermal-line"></div>
+                            @foreach (var it in items)
+                            {
+                                <div>@it.ServiceName</div>
+                                <div class="thermal-flex">
+                                    <span>  @it.Qty x @string.Format("{0:N0}", it.Price).Replace(",", ".")</span>
+                                    <span>@string.Format("{0:N0}", it.Subtotal).Replace(",", ".")</span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace((string?)it.ShoeDescription) && (string?)it.ShoeDescription != "-")
+                                {
+                                    <div>  @it.ShoeDescription</div>
+                                }
+                            }
+                            <div class="thermal-line"></div>
+                            <div class="thermal-flex fw-bold">
+                                <span>TOTAL</span>
+                                <span>@string.Format("{0:N0}", order.Total).Replace(",", ".")</span>
+                            </div>
+                            @if (isPaid)
+                            {
+                                <div class="thermal-flex">
+                                    <span>@methodLabel</span>
+                                    <span>@string.Format("{0:N0}", order.AmountReceived ?? order.Total).Replace(",", ".")</span>
+                                </div>
+                                @if (paymentMethod == "tunai")
+                                {
+                                    <div class="thermal-flex">
+                                        <span>Kembalian</span>
+                                        <span>@string.Format("{0:N0}", order.ChangeAmount ?? 0).Replace(",", ".")</span>
+                                    </div>
+                                }
+                            }
+                            <div class="thermal-flex">
+                                <span>Status</span>
+                                <span>@(isPaid ? "LUNAS" : (isExpired ? "EXPIRED" : "BELUM BAYAR"))</span>
+                            </div>
+                            <div>Estimasi siap : @estimasiSiap</div>
+                            <div class="thermal-line"></div>
+                            <div>Cek status di mykicksbuddy.id</div>
+                            <div>pakai No. Resi + No. HP</div>
+                            <div class="text-center mt-2">Terima kasih &amp; sampai jumpa!</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 d-flex flex-column">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small text-secondary mb-1">Printer</label>
+                        <select class="modal-field-box">
+                            <option>POS-58 Thermal (USB)</option>
+                            <option>Bluetooth Thermal 58mm</option>
+                            <option>Save as PDF</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small text-secondary mb-1">Ukuran kertas</label>
+                        <select class="modal-field-box">
+                            <option>58 mm × panjang otomatis</option>
+                            <option>80 mm × panjang otomatis</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small text-secondary mb-1">Jumlah salinan</label>
+                        <select class="modal-field-box">
+                            <option>1 (untuk pelanggan)</option>
+                            <option>2 (pelanggan + arsip toko)</option>
+                        </select>
+                    </div>
+
+                    <div class="info-note-box mb-4" style="background: #f8fafc;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="flex-shrink-0 mt-1"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                        <span>Isi resi sama dengan Resi Digital yang dilihat pelanggan, sehingga data cetak dan online konsisten.</span>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-auto">
+                        <button type="button" class="btn-next-outline w-auto px-4" data-bs-dismiss="modal">Batal</button>
+                        <button type="button" class="btn-next-primary w-auto px-4" onclick="window.print()">Cetak Sekarang</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+@if (!isPaid && !isExpired && paymentExpiresAt != null)
+{
+    <script>
+        (function () {
+            const expiresAt = new Date("@paymentExpiresAt?.ToString("yyyy-MM-ddTHH:mm:ss")").getTime();
+            const timerEl = document.getElementById("payment-countdown");
+            const boxEl = document.getElementById("payment-countdown-box");
+
+            const tick = () => {
+                const distance = expiresAt - Date.now();
+                if (distance <= 0) {
+                    if (timerEl) timerEl.textContent = "00:00";
+                    if (boxEl) {
+                        boxEl.classList.add("expired");
+                        boxEl.textContent = "Batas waktu pembayaran habis. Memperbarui status pesanan...";
+                    }
+                    setTimeout(() => window.location.reload(), 1200);
+                    return true;
+                }
+                const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+                if (timerEl) {
+                    timerEl.textContent = String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+                }
+                return false;
+            };
+
+            if (!tick()) {
+                const interval = setInterval(() => {
+                    if (tick()) clearInterval(interval);
+                }, 1000);
+            }
+        })();
+    </script>
+}
