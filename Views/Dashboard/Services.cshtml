@@ -1,0 +1,58 @@
+@model List<MyKicksBuddy.Models.ServiceModel>
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Kelola Layanan";
+    var aktif = Model.Count(x => x.IsActive);
+    var nonaktif = Model.Count(x => !x.IsActive);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="fw-bold mb-1">Kelola Layanan</h3>
+        <div class="text-muted small">Atur nama, deskripsi, harga, estimasi, dan status aktif layanan.</div>
+    </div>
+    <button type="button" class="btn btn-primary-mkb">+ Tambah Layanan</button>
+</div>
+
+<div class="alert alert-warning py-2 px-3 small rounded-3 border-warning-subtle mb-3">
+    ⓘ Layanan tidak dapat dihapus. Nonaktifkan layanan agar tidak muncul di POS; riwayat pesanan lama tetap tersimpan.
+</div>
+
+<div class="mkb-card p-0 overflow-hidden">
+    <table class="table align-middle mb-0">
+        <thead class="table-light small text-secondary">
+            <tr>
+                <th class="ps-4">Nama Layanan</th>
+                <th>Deskripsi</th>
+                <th>Harga</th>
+                <th>Estimasi</th>
+                <th>Status</th>
+                <th class="pe-4">Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Model)
+            {
+                <tr>
+                    <td class="ps-4 fw-semibold">@s.Name</td>
+                    <td class="small text-secondary">@s.Description</td>
+                    <td class="fw-medium">Rp @string.Format("{0:N0}", s.Price).Replace(",", ".")</td>
+                    <td class="small">@s.EstimatedHours jam</td>
+                    <td>
+                        <form asp-action="ToggleService" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@s.Id" />
+                            <button type="submit" class="btn btn-sm @(s.IsActive ? "btn-primary" : "btn-outline-secondary") rounded-pill px-3">
+                                @(s.IsActive ? "Aktif" : "Nonaktif")
+                            </button>
+                        </form>
+                    </td>
+                    <td class="pe-4">
+                        <a href="#" class="text-primary text-decoration-none small fw-semibold">✎ Ubah</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<div class="text-muted small mt-2">@Model.Count layanan · @aktif aktif · @nonaktif nonaktif</div>
