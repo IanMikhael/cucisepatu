@@ -1,0 +1,112 @@
+﻿/* =====================================
+   SEARCH PAGE
+   ===================================== */
+
+.search-container {
+    width: 100%;
+    max-width: 460px;
+    margin: 0 auto;
+}
+
+.search-intro {
+    margin-bottom: 28px;
+    text-align: center;
+}
+
+.search-intro p {
+    margin: 0;
+    color: var(--tracking-muted);
+    line-height: 1.65;
+    font-size: 14px;
+}
+
+/* =====================================
+   SEARCH FORM
+   ===================================== */
+
+.search-form-group {
+    margin-bottom: 22px;
+}
+
+.search-form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.tracking-input {
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: white;
+    color: var(--tracking-text);
+    font-size: 16px;
+}
+
+.tracking-input::placeholder {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.tracking-input:focus {
+    outline: none;
+    border-color: var(--tracking-primary);
+    box-shadow: 0 0 0 3px rgba(13, 82, 214, 0.12);
+}
+
+.search-form-group small {
+    display: block;
+    margin-top: 7px;
+    font-size: 12px;
+    color: var(--tracking-muted);
+}
+
+/* =====================================
+   VALIDATION
+   ===================================== */
+
+.field-error {
+    display: block;
+    margin-top: 5px;
+    color: var(--tracking-danger);
+    font-size: 12px;
+}
+
+.input-validation-error {
+    border-color: var(--tracking-danger);
+}
+
+.validation-message {
+    margin-bottom: 18px;
+    padding: 12px;
+    border: 1px solid #fecaca;
+    border-radius: 9px;
+    background: #fef2f2;
+    color: #991b1b;
+    font-size: 13px;
+}
+
+.validation-message ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.validation-summary-valid,
+.field-validation-valid {
+    display: none;
+}
+
+/* =====================================
+   PRIVACY NOTE
+   ===================================== */
+
+.privacy-note {
+    margin: 18px 10px;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--tracking-muted);
+}

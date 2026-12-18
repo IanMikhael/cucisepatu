@@ -1,0 +1,52 @@
+﻿@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+
+    <title>@ViewData["Title"] - MyKicksBuddy</title>
+
+    <link rel="stylesheet"
+          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <link rel="stylesheet"
+          href="~/css/tracking/tracking-base.css"
+          asp-append-version="true" />
+
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+
+<body>
+    <header class="tracking-header">
+        <div class="tracking-header-inner">
+            <a class="tracking-brand"
+               asp-controller="Tracking"
+               asp-action="Index">
+
+                <span class="tracking-brand-icon"
+                      aria-hidden="true">&#128095;</span>
+
+                <span>MyKicksBuddy</span>
+            </a>
+
+            <span class="tracking-header-label">
+                Tracking Pesanan
+            </span>
+        </div>
+    </header>
+
+    <main class="tracking-main">
+        @RenderBody()
+    </main>
+
+    <footer class="tracking-footer">
+        &copy; @DateTime.Now.Year MyKicksBuddy
+    </footer>
+</body>
+</html>

@@ -1,0 +1,98 @@
+﻿@model MyKicksBuddy.Models.Tracking.TrackingSearchModel
+
+@{
+    Layout = "_TrackingLayout";
+    ViewData["Title"] = "Lacak Pesanan";
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/tracking/tracking-search.css"
+          asp-append-version="true" />
+}
+
+<div class="search-container">
+
+    <div class="search-intro">
+        <h1>Lacak Pesananmu</h1>
+
+        <p>
+            Pantau status perawatan sepatumu menggunakan
+            nomor resi dan nomor HP.
+        </p>
+    </div>
+
+    <section class="tracking-card">
+
+        <div asp-validation-summary="ModelOnly"
+             class="validation-message"
+             role="alert">
+        </div>
+
+        <form asp-controller="Tracking"
+              asp-action="Detail"
+              asp-antiforgery="true"
+              method="post">
+
+            <div class="search-form-group">
+
+                <label asp-for="OrderCode">
+                    Nomor Resi
+                </label>
+
+                <input asp-for="OrderCode"
+                       class="tracking-input"
+                       placeholder="Contoh: MKB-261218100000"
+                       maxlength="30"
+                       autocomplete="off"
+                       required />
+
+                <span asp-validation-for="OrderCode"
+                      class="field-error">
+                </span>
+
+                <small>
+                    Lihat nomor resi pada bukti transaksi.
+                </small>
+
+            </div>
+
+            <div class="search-form-group">
+
+                <label asp-for="Phone">
+                    Nomor HP
+                </label>
+
+                <input asp-for="Phone"
+                       type="tel"
+                       class="tracking-input"
+                       placeholder="Masukkan nomor HP"
+                       maxlength="20"
+                       autocomplete="tel"
+                       required />
+
+                <span asp-validation-for="Phone"
+                      class="field-error">
+                </span>
+
+                <small>
+                    Gunakan nomor yang terdaftar saat transaksi.
+                </small>
+
+            </div>
+
+            <button type="submit"
+                    class="tracking-button">
+                Lihat Detail Pesanan
+            </button>
+
+        </form>
+
+    </section>
+
+    <p class="privacy-note">
+        Data pesanan hanya ditampilkan jika nomor resi
+        dan nomor HP sesuai.
+    </p>
+
+</div>

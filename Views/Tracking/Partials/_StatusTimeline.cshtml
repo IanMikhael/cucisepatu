@@ -1,0 +1,49 @@
+﻿@model MyKicksBuddy.Models.Tracking.TrackingDetailViewModel
+
+<section class="tracking-card"
+         aria-labelledby="timeline-title">
+
+    <h2 id="timeline-title" class="section-title">
+        Status Pengerjaan
+    </h2>
+
+    <ol class="timeline">
+
+        @foreach (var step in Model.Timeline)
+        {
+            <li class="timeline-step @step.StateCssClass"
+                aria-current="@(step.IsCurrent ? "step" : null)">
+
+                <span class="timeline-dot"
+                      aria-hidden="true">
+                    @step.Marker
+                </span>
+
+                <div class="timeline-content">
+
+                    <h3>@step.Label</h3>
+
+                    <p>@step.TimestampText</p>
+
+                    @if (step.IsCurrent)
+                    {
+                        <span class="current-label">
+                            Status saat ini
+                        </span>
+                    }
+
+                </div>
+
+            </li>
+        }
+
+    </ol>
+
+    @if (Model.IsCancelled)
+    {
+        <div class="tracking-notice">
+            Pesanan ini telah dibatalkan.
+        </div>
+    }
+
+</section>

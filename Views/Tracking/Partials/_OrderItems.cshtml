@@ -1,0 +1,70 @@
+﻿@model MyKicksBuddy.Models.Tracking.TrackingDetailViewModel
+
+<section class="tracking-card"
+         aria-labelledby="items-title">
+
+    <h2 id="items-title" class="section-title">
+        Rincian Layanan
+    </h2>
+
+    @if (Model.Items.Count == 0)
+    {
+        <p class="text-muted">
+            Detail layanan belum tersedia.
+        </p>
+    }
+
+    @foreach (var item in Model.Items)
+    {
+        <div class="service-item">
+
+            <div class="service-info">
+
+                <div class="service-name">
+                    @item.ServiceName
+                </div>
+
+                @if (item.Description != null)
+                {
+                    <div class="service-description">
+                        @item.Description
+                    </div>
+                }
+
+                <div class="service-quantity">
+                    @item.QuantityAndPrice
+                </div>
+
+            </div>
+
+            <div class="service-price">
+                @item.SubtotalLabel
+            </div>
+
+        </div>
+    }
+
+    <div class="order-total">
+        <span>Total Pesanan</span>
+        <strong>@Model.TotalLabel</strong>
+    </div>
+
+    <div class="payment-row">
+
+        <span>Status Pembayaran</span>
+
+        <span class="status-badge @Model.PaymentBadgeClass">
+            @Model.PaymentLabel
+        </span>
+
+    </div>
+
+    @if (Model.PaymentDeadlineLabel != null)
+    {
+        <div class="tracking-notice">
+            Batas pembayaran:
+            @Model.PaymentDeadlineLabel
+        </div>
+    }
+
+</section>

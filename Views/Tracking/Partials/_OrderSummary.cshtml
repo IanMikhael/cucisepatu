@@ -1,0 +1,23 @@
+﻿@model MyKicksBuddy.Models.Tracking.TrackingDetailViewModel
+
+<section class="tracking-card order-summary">
+
+    <div class="summary-top">
+        <div>
+            <div class="small-label">Nomor Resi</div>
+
+            <h2 class="receipt-number">
+                @Model.OrderCode
+            </h2>
+        </div>
+
+        <span class="status-badge @Model.StatusBadgeClass">
+            @Model.StatusLabel
+        </span>
+    </div>
+
+    <div class="summary-date">
+        Tanggal transaksi: @Model.CreatedAtLabel
+    </div>
+
+</section>
