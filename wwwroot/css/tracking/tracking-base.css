@@ -1,0 +1,236 @@
+﻿/* =====================================
+   DESIGN TOKENS
+   ===================================== */
+
+:root {
+    --tracking-primary: #0d52d6;
+    --tracking-primary-dark: #0a42b0;
+    --tracking-background: #f3f6fc;
+    --tracking-surface: #ffffff;
+    --tracking-text: #0f172a;
+    --tracking-muted: #64748b;
+    --tracking-border: #e2e8f0;
+    --tracking-success: #15803d;
+    --tracking-danger: #b91c1c;
+    --tracking-radius: 16px;
+}
+
+/* =====================================
+   PAGE LAYOUT
+   ===================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--tracking-background);
+    color: var(--tracking-text);
+    font-family: -apple-system, BlinkMacSystemFont,
+        "Segoe UI", Roboto, sans-serif;
+}
+
+.tracking-main {
+    flex: 1;
+    padding: 48px 20px;
+}
+
+/* =====================================
+   HEADER
+   ===================================== */
+
+.tracking-header {
+    background: var(--tracking-surface);
+    border-bottom: 1px solid var(--tracking-border);
+}
+
+.tracking-header-inner {
+    max-width: 1100px;
+    margin: auto;
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.tracking-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    font-weight: 750;
+    color: var(--tracking-text);
+    text-decoration: none;
+}
+
+.tracking-brand:hover {
+    color: var(--tracking-primary);
+}
+
+.tracking-brand-icon {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: var(--tracking-primary);
+    color: white;
+    font-size: 22px;
+}
+
+.tracking-header-label {
+    font-size: 13px;
+    color: var(--tracking-muted);
+}
+
+/* =====================================
+   TYPOGRAPHY
+   ===================================== */
+
+h1 {
+    font-size: clamp(25px, 4vw, 32px);
+    font-weight: 750;
+    letter-spacing: -0.7px;
+    margin-bottom: 10px;
+    line-height: 1.25;
+}
+
+.section-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 24px;
+}
+
+/* =====================================
+   SHARED COMPONENTS
+   ===================================== */
+
+.tracking-card {
+    min-width: 0;
+    padding: 28px;
+    background: var(--tracking-surface);
+    border: 1px solid var(--tracking-border);
+    border-radius: var(--tracking-radius);
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.035);
+}
+
+.tracking-button {
+    display: block;
+    width: 100%;
+    padding: 13px 18px;
+    border: 1px solid var(--tracking-primary);
+    border-radius: 10px;
+    background: var(--tracking-primary);
+    color: white;
+    text-decoration: none;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background-color 150ms ease;
+}
+
+.tracking-button:hover {
+    background: var(--tracking-primary-dark);
+    color: white;
+}
+
+.tracking-button:focus-visible,
+.tracking-brand:focus-visible,
+.back-link:focus-visible {
+    outline: 3px solid #93b6ff;
+    outline-offset: 3px;
+}
+
+.secondary-button {
+    background: white;
+    color: var(--tracking-primary);
+}
+
+.secondary-button:hover {
+    background: #eff6ff;
+    color: var(--tracking-primary-dark);
+}
+
+/* =====================================
+   STATUS BADGES
+   ===================================== */
+
+.status-badge {
+    display: inline-block;
+    max-width: 100%;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.badge-primary {
+    background: #e7efff;
+    color: #1d4ed8;
+}
+
+.badge-success {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.badge-warning {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.tracking-notice {
+    margin-top: 16px;
+    padding: 12px;
+    background: #f8fafc;
+    border: 1px solid var(--tracking-border);
+    border-radius: 8px;
+    color: #475569;
+    font-size: 12px;
+}
+
+/* =====================================
+   FOOTER
+   ===================================== */
+
+.tracking-footer {
+    padding: 24px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--tracking-muted);
+}
+
+/* =====================================
+   RESPONSIVE BASE
+   ===================================== */
+
+@media (max-width: 700px) {
+    .tracking-header-inner {
+        padding: 15px 16px;
+    }
+
+    .tracking-header-label {
+        display: none;
+    }
+
+    .tracking-main {
+        padding: 30px 16px;
+    }
+
+    .tracking-card {
+        padding: 20px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tracking-button {
+        transition: none;
+    }
+}

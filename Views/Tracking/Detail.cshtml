@@ -1,0 +1,46 @@
+﻿@model MyKicksBuddy.Models.Tracking.TrackingDetailViewModel
+
+@{
+    Layout = "_TrackingLayout";
+    ViewData["Title"] = "Detail Pesanan";
+}
+
+@section Styles {
+    <link rel="stylesheet"
+          href="~/css/tracking/tracking-detail.css"
+          asp-append-version="true" />
+}
+
+<div class="detail-container">
+
+    <a asp-controller="Tracking"
+       asp-action="Index"
+       class="back-link">
+        &larr; Kembali ke Pencarian
+    </a>
+
+    <div class="detail-heading">
+        <h1>Detail Pesanan</h1>
+        <p>Pantau perkembangan pengerjaan pesananmu.</p>
+    </div>
+
+    <partial name="~/Views/Tracking/Partials/_OrderSummary.cshtml"
+             model="Model" />
+
+    <div class="detail-grid">
+
+        <partial name="~/Views/Tracking/Partials/_StatusTimeline.cshtml"
+                 model="Model" />
+
+        <partial name="~/Views/Tracking/Partials/_OrderItems.cshtml"
+                 model="Model" />
+
+    </div>
+
+    <a asp-controller="Tracking"
+       asp-action="Index"
+       class="tracking-button secondary-button">
+        Lacak Pesanan Lain
+    </a>
+
+</div>

@@ -1,0 +1,233 @@
+﻿/* =====================================
+   DETAIL PAGE
+   ===================================== */
+
+.detail-container {
+    max-width: 960px;
+    margin: auto;
+}
+
+.back-link {
+    color: var(--tracking-primary);
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.back-link:hover {
+    text-decoration: underline;
+}
+
+.detail-heading {
+    margin: 22px 0;
+}
+
+.detail-heading p {
+    color: var(--tracking-muted);
+    font-size: 14px;
+}
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.detail-container > .secondary-button {
+    max-width: 260px;
+    margin: 24px auto 0;
+}
+
+/* =====================================
+   ORDER SUMMARY
+   ===================================== */
+
+.order-summary {
+    margin-bottom: 22px;
+}
+
+.summary-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.small-label {
+    color: var(--tracking-muted);
+    font-size: 13px;
+}
+
+.receipt-number {
+    margin: 6px 0 0;
+    font-size: clamp(18px, 3vw, 24px);
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.summary-date {
+    margin-top: 12px;
+    color: var(--tracking-muted);
+    font-size: 13px;
+}
+
+/* =====================================
+   STATUS TIMELINE
+   ===================================== */
+
+.timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.timeline-step {
+    display: flex;
+    position: relative;
+    gap: 15px;
+    padding-bottom: 26px;
+}
+
+.timeline-step:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    top: 32px;
+    bottom: 0;
+    left: 15px;
+    width: 2px;
+    background: var(--tracking-border);
+}
+
+.timeline-step.complete:not(:last-child)::before {
+    background: #86efac;
+}
+
+.timeline-step:last-child {
+    padding-bottom: 0;
+}
+
+.timeline-dot {
+    flex: 0 0 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #cbd5e1;
+    border-radius: 50%;
+    background: #f8fafc;
+    color: var(--tracking-muted);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.complete .timeline-dot {
+    background: #dcfce7;
+    border-color: #86efac;
+    color: var(--tracking-success);
+}
+
+.current .timeline-dot {
+    background: var(--tracking-primary);
+    border-color: var(--tracking-primary);
+    color: white;
+}
+
+.timeline-content h3 {
+    margin: 3px 0 5px;
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.timeline-content p {
+    margin: 0;
+    color: var(--tracking-muted);
+    font-size: 12px;
+}
+
+.current-label {
+    display: inline-block;
+    margin-top: 7px;
+    padding: 4px 7px;
+    border-radius: 6px;
+    color: var(--tracking-primary);
+    background: #eff6ff;
+    font-weight: 650;
+    font-size: 11px;
+}
+
+/* =====================================
+   ORDER ITEMS
+   ===================================== */
+
+.service-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--tracking-border);
+}
+
+.service-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.service-name {
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.service-description,
+.service-quantity {
+    margin-top: 5px;
+    color: var(--tracking-muted);
+    font-size: 12px;
+}
+
+.service-price {
+    font-size: 13px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.order-total,
+.payment-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.order-total {
+    padding: 20px 0;
+    font-size: 14px;
+}
+
+.order-total strong {
+    font-size: 18px;
+}
+
+.payment-row {
+    font-size: 13px;
+}
+
+/* =====================================
+   RESPONSIVE DETAIL
+   ===================================== */
+
+@media (max-width: 700px) {
+    .detail-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .detail-container > .secondary-button {
+        max-width: 100%;
+    }
+
+    .receipt-number {
+        font-size: 18px;
+    }
+}
