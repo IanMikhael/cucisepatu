@@ -1,0 +1,115 @@
+@model MyKicksBuddy.Models.Payroll.PayrollDetailModel
+@using MyKicksBuddy.Models.Payroll
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Detail Payroll";
+    var p = Model.Payroll;
+}
+<link rel="stylesheet" href="~/css/payroll/employees.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/payroll/payroll.css" asp-append-version="true" />
+<div class="employee-page payroll-page">
+    <a asp-action="Index" asp-route-year="@p.Year" asp-route-month="@p.Month" class="employee-back">← Kembali ke Penggajian</a>
+    <div class="employee-header">
+        <div><h1>Detail Payroll</h1><p>@p.FullName · @p.EmployeeCode · @AttendancePeriod.Label(p.Year, p.Month)</p></div>
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <span class="emp-badge @(p.Status == "paid" ? "emp-active" : "payroll-pending")">@(p.Status switch { "paid" => "Dibayar", "approved" => "Disetujui", _ => "Draft" })</span>
+            <a asp-controller="PayrollDocuments" asp-action="History" asp-route-year="@p.Year" asp-route-employeeId="@p.EmployeeId" class="btn btn-outline-secondary">Riwayat Karyawan</a>
+            @if (p.Status == "paid")
+            {
+                <a asp-controller="PayrollDocuments" asp-action="Slip" asp-route-id="@p.Id" class="btn btn-primary-mkb">Unduh Slip PDF</a>
+            }
+            @if (p.Status is "draft" or "approved")
+            {
+                <a asp-action="Index" asp-route-year="@p.Year" asp-route-month="@p.Month" asp-route-operationId="@p.Id" class="btn btn-primary-mkb">@(p.Status == "draft" ? "Setujui Payroll" : "Bayar Gaji")</a>
+            }
+        </div>
+    </div>
+    @if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+    @if (TempData["Error"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+    <div class="payroll-totals mb-3">
+        <div class="mkb-card"><span>Gaji kotor</span><strong>@IncentiveTime.Rupiah(p.GrossPay)</strong></div>
+        <div class="mkb-card"><span>Total potongan</span><strong>@IncentiveTime.Rupiah(p.AbsenceDeduction + p.OtherDeduction)</strong></div>
+        <div class="mkb-card payroll-net"><span>Gaji bersih</span><strong>@IncentiveTime.Rupiah(p.NetPay)</strong></div>
+    </div>
+    <div class="payroll-grid">
+        <section class="mkb-card">
+            <h2>Rincian gaji tersimpan</h2>
+            <div class="table-responsive"><table class="table align-middle payroll-compact mb-0">
+                <thead><tr><th>Komponen</th><th class="text-end">Nominal</th></tr></thead>
+                <tbody>
+                @foreach (var l in Model.Lines)
+                {
+                    <tr><td>@l.ComponentLabel
+                        @if (l.Quantity.HasValue && l.UnitAmount.HasValue)
+                        { <small class="d-block text-muted">@l.Quantity.Value.ToString("0.###") × @IncentiveTime.Rupiah(l.UnitAmount.Value)</small> }
+                        @if (!string.IsNullOrWhiteSpace(l.Notes)) { <small class="d-block text-muted">@l.Notes</small> }
+                    </td>
+                    <td class="text-end text-nowrap @(l.Direction == "deduction" ? "text-danger" : "")">@(l.Direction == "deduction" && l.Amount > 0 ? "- " : "")@IncentiveTime.Rupiah(l.Amount)</td></tr>
+                }
+                </tbody>
+            </table></div>
+            @if (!string.IsNullOrWhiteSpace(p.Notes)) { <p class="employee-note">@p.Notes</p> }
+        </section>
+        <section class="mkb-card">
+            <h2>Snapshot absensi</h2>
+            <dl class="payroll-dl">
+                <dt>Jabatan</dt><dd>@p.JobTitle</dd>
+                <dt>Terjadwal</dt><dd>@p.ScheduledDays hari</dd>
+                <dt>Hadir</dt><dd>@p.PresentDays hari</dd>
+                <dt>Sakit dibayar</dt><dd>@p.PaidSickDays hari</dd>
+                <dt>Izin dibayar</dt><dd>@p.PaidPermissionDays hari</dd>
+                <dt>Cuti dibayar</dt><dd>@p.PaidLeaveDays hari</dd>
+                <dt>Izin tidak dibayar</dt><dd>@p.UnpaidPermissionDays hari</dd>
+                <dt>Alfa</dt><dd>@p.UnpaidAbsenceDays hari</dd>
+                <dt>Item pekerjaan terkait</dt><dd>@Model.CreditedItems</dd>
+                <dt>Sudah dibayar</dt><dd>@IncentiveTime.Rupiah(p.TotalPaid)</dd>
+            </dl>
+        </section>
+    </div>
+    @if (p.Status is "approved" or "paid")
+    {
+        <section class="mkb-card mt-3">
+            <h2>Persetujuan dan pembayaran</h2>
+            <dl class="payroll-dl">
+                <dt>Disetujui (WIB)</dt><dd>@(p.ApprovedAt?.ToString("dd/MM/yyyy HH:mm") ?? "—")</dd>
+                <dt>Tanggal bayar</dt><dd>@(p.PaymentDate?.ToString("dd/MM/yyyy") ?? "Belum dicatat")</dd>
+                <dt>Metode</dt><dd>@(p.PaymentMethod switch { "tunai" => "Tunai", "transfer_bank" => "Transfer Bank", _ => "—" })</dd>
+                <dt>Rekening tujuan</dt><dd>@(p.PaymentDestinationMasked ?? "—")</dd>
+                <dt>Jumlah tercatat dibayar</dt><dd>@IncentiveTime.Rupiah(p.TotalPaid)</dd>
+                <dt>Bukti pembayaran</dt>
+                <dd>
+                    @if (p.Status == "paid" && p.HasPaymentProof)
+                    { <a asp-controller="PayrollPayments" asp-action="DownloadProof" asp-route-id="@p.Id">Unduh bukti</a> }
+                    else { <span>—</span> }
+                </dd>
+            </dl>
+            @if (p.Status == "approved")
+            {
+                <hr />
+                <form asp-controller="PayrollPayments" asp-action="ReturnDraft" method="post">
+                    <input type="hidden" name="PayrollId" value="@p.Id" />
+                    <input type="hidden" name="EmployeeId" value="@p.EmployeeId" />
+                    <input type="hidden" name="Year" value="@p.Year" />
+                    <input type="hidden" name="Month" value="@p.Month" />
+                    <div class="form-check mb-2"><input name="Confirm" id="return-confirm" class="form-check-input" value="true" type="checkbox" required />
+                        <label for="return-confirm" class="form-check-label">Kembalikan persetujuan untuk koreksi sebelum pembayaran.</label></div>
+                    <button type="submit" class="btn btn-outline-secondary">Kembalikan ke Draft</button>
+                </form>
+            }
+        </section>
+    }
+    @if (p.Status == "draft")
+    {
+        <section class="mkb-card mt-3">
+            <h2>Batalkan draft</h2>
+            <p class="employee-note">Draft belum disetujui dan belum dibayar. Pembatalan menghapus draft beserta detailnya dan melepaskan penguncian absensi serta kredit pekerjaan. Gunakan untuk koreksi sebelum proses ulang.</p>
+            <form asp-action="CancelDraft" method="post">
+                <input type="hidden" name="id" value="@p.Id" />
+                <input type="hidden" name="employeeId" value="@p.EmployeeId" />
+                <div class="form-check mb-3"><input id="confirm" name="confirm" type="checkbox" value="true" required class="form-check-input" />
+                    <label for="confirm" class="form-check-label">Saya memahami bahwa draft akan dihapus.</label></div>
+                <button type="submit" class="btn btn-outline-danger">Batalkan Draft Payroll</button>
+            </form>
+        </section>
+    }
+</div>

@@ -1,0 +1,98 @@
+@model MyKicksBuddy.Models.Payroll.WorkDetailModel
+@using MyKicksBuddy.Models.Payroll
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Detail Penugasan";
+    var work = Model.Work;
+    var editable = !work.PayrollId.HasValue && work.AssignmentStatus != "validated" && work.HasWorkOrder && work.Qty > 0;
+    var allowed = !work.PayrollId.HasValue && (work.AssignmentStatus == "assigned" || work.AssignmentStatus == "validated");
+}
+<link rel="stylesheet" href="~/css/payroll/employees.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/payroll/incentives.css" asp-append-version="true" />
+<div class="employee-page incentive-page">
+    <a asp-action="Index" class="employee-back">← Kembali ke Penugasan</a>
+    <div class="employee-header">
+        <div><h1>Detail Penugasan</h1><p>@work.OrderCode · Item #@work.ItemId</p></div>
+        <span class="emp-badge @(work.AssignmentStatus == "validated" ? "emp-active" : "work-pending")">@work.StatusLabel</span>
+    </div>
+    @if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+    @if (TempData["Error"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+    <div class="incentive-grid">
+        <section class="mkb-card">
+            <h2>Rincian pekerjaan POS</h2>
+            <dl class="work-details">
+                <dt>Layanan</dt><dd>@work.ServiceName</dd>
+                <dt>Sepatu</dt><dd>@work.ShoeDescription</dd>
+                <dt>Jumlah unit</dt><dd>@work.Qty</dd>
+                <dt>Status pesanan</dt><dd>@work.OrderStatus.Replace("_", " ")</dd>
+                <dt>Waktu pesanan</dt><dd>@(work.OrderedAt?.ToString("dd/MM/yyyy HH:mm") ?? "—")</dd>
+                <dt>Selesai dikerjakan (WIB)</dt><dd>@(work.Completion?.ToString("dd/MM/yyyy HH:mm") ?? "Belum tercatat")</dd>
+                <dt>Teknisi</dt><dd>@(work.EmployeeName ?? "Belum ditugaskan")</dd>
+                <dt>Tarif snapshot</dt><dd>@(work.UnitIncentive.HasValue ? IncentiveTime.Rupiah(work.UnitIncentive.Value) : "—")</dd>
+                <dt>Insentif tervalidasi</dt><dd>@(work.AssignmentStatus == "validated" && work.Credit.HasValue ? IncentiveTime.Rupiah(work.Credit.Value) : "—")</dd>
+            </dl>
+        </section>
+        <section class="mkb-card">
+            <h2>Penugasan teknisi</h2>
+            @if (editable)
+            {
+                <form asp-action="Assign" method="post" class="incentive-form">
+                    <input type="hidden" name="itemId" value="@work.ItemId" />
+                    <div><label for="employeeId" class="form-label">Karyawan aktif</label>
+                        <select id="employeeId" name="employeeId" class="form-select" required>
+                            <option value="">Pilih teknisi</option>
+                            @foreach (var e in Model.Employees)
+                            {
+                                <option value="@e.EmployeeId" selected="@(work.EmployeeId == e.EmployeeId && work.AssignmentStatus != "void")" disabled="@(!e.IsActive)">@e.EmployeeCode · @e.EmployeeName @(e.IsActive ? "" : "(nonaktif)")</option>
+                            }
+                        </select>
+                    </div>
+                    <div><label for="notes" class="form-label">Catatan (opsional)</label>
+                        <textarea id="notes" name="notes" class="form-control" rows="3" maxlength="500">@(work.AssignmentStatus == "void" ? "" : work.Notes)</textarea></div>
+                    <button type="submit" class="btn btn-primary-mkb">Simpan Penugasan</button>
+                </form>
+            }
+            else
+            {
+                <p class="text-muted">@(work.PayrollId.HasValue ? "Penugasan terkunci karena sudah masuk payroll." : "Penugasan tidak dapat langsung diubah pada status ini.")</p>
+            }
+            @if (work.AssignmentStatus == "void") { <p class="employee-note">Alasan pembatalan terakhir: @work.Notes</p> }
+            @if (work.AssignmentStatus == "assigned" && !work.PayrollId.HasValue)
+            {
+                <hr />
+                <h2>Validasi pekerjaan</h2>
+                @if (!work.IsEligible)
+                { <div class="alert alert-warning mb-2">Pesanan belum memiliki status siap diambil/selesai dan timestamp penyelesaian valid.</div> }
+                else if (Model.Rate is null)
+                { <div class="alert alert-warning mb-2">Belum ada tarif insentif yang berlaku pada tanggal selesai.</div> }
+                else
+                {
+                    <div class="work-estimate">
+                        <span>Estimasi insentif · @work.Qty unit × @IncentiveTime.Rupiah(Model.Rate.Amount)</span>
+                        <strong>@IncentiveTime.Rupiah(Model.Rate.Amount * work.Qty)</strong>
+                    </div>
+                }
+                <form asp-action="ValidateWork" method="post">
+                    <input type="hidden" name="itemId" value="@work.ItemId" />
+                    <input type="hidden" name="employeeId" value="@work.EmployeeId" />
+                    <button class="btn btn-primary-mkb mt-2" type="submit" disabled="@(!work.IsEligible || Model.Rate is null)">Validasi Pekerjaan</button>
+                </form>
+                <p class="employee-note mb-0">Validasi mengunci tarif dan seluruh kuantitas item sebagai kredit teknisi. Periode mengikuti tanggal selesai (WIB).</p>
+            }
+        </section>
+    </div>
+    @if (allowed)
+    {
+        <section class="mkb-card mt-3">
+            <h2>Batalkan penugasan</h2>
+            <form asp-action="Void" method="post" class="incentive-form">
+                <input type="hidden" name="itemId" value="@work.ItemId" />
+                <input type="hidden" name="employeeId" value="@work.EmployeeId" />
+                <div><label for="reason" class="form-label">Alasan pembatalan</label>
+                    <textarea id="reason" name="reason" rows="2" maxlength="500" class="form-control" required></textarea></div>
+                <div><button type="submit" class="btn btn-outline-danger">Batalkan Penugasan</button></div>
+                <p class="employee-note mb-0">Kredit dibatalkan, bukan pesanan POS. Item dapat ditugaskan ulang sebelum payroll terbentuk.</p>
+            </form>
+        </section>
+    }
+</div>

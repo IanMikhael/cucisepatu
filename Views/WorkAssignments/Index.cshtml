@@ -1,0 +1,50 @@
+@model MyKicksBuddy.Models.Payroll.WorkIndexModel
+@using MyKicksBuddy.Models.Payroll
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Penugasan Karyawan";
+}
+<link rel="stylesheet" href="~/css/payroll/employees.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/payroll/incentives.css" asp-append-version="true" />
+<div class="employee-page incentive-page">
+    <div class="employee-header">
+        <div><h1>Penugasan Karyawan</h1><p>Catat teknisi dan insentif berdasarkan item layanan pada transaksi POS.</p></div>
+        <a asp-controller="Incentives" asp-action="Index" class="btn btn-primary-mkb">Atur Tarif Insentif</a>
+    </div>
+    <form asp-action="Index" method="get" class="employee-filters">
+        <input name="q" value="@Model.Search" maxlength="30" type="search" placeholder="Cari nomor resi" class="form-control" aria-label="Cari nomor resi" />
+        <select name="status" class="form-select" aria-label="Status penugasan">
+            <option value="all" selected="@(Model.Filter == "all")">Semua penugasan</option>
+            <option value="unassigned" selected="@(Model.Filter == "unassigned")">Belum ditugaskan</option>
+            <option value="assigned" selected="@(Model.Filter == "assigned")">Ditugaskan</option>
+            <option value="validated" selected="@(Model.Filter == "validated")">Tervalidasi</option>
+            <option value="void" selected="@(Model.Filter == "void")">Dibatalkan</option>
+        </select>
+        <button class="btn btn-outline-primary">Terapkan</button>
+        <a asp-action="Index" class="btn btn-light">Reset</a>
+    </form>
+    <div class="mkb-card p-0 employee-table-wrap">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 employee-table work-table">
+                <thead><tr><th>Resi</th><th>Sepatu &amp; layanan</th><th>Qty</th><th>Status pesanan</th><th>Karyawan</th><th>Status penugasan</th><th>Insentif</th><th>Aksi</th></tr></thead>
+                <tbody>
+                @if (Model.Rows.Count == 0) { <tr><td colspan="8" class="py-5 text-center text-muted">Tidak ada item POS yang sesuai.</td></tr> }
+                @foreach (var w in Model.Rows)
+                {
+                    <tr>
+                        <td class="text-nowrap"><strong>@w.OrderCode</strong><small class="d-block text-muted">Item #@w.ItemId</small></td>
+                        <td><strong>@w.ServiceName</strong><small class="d-block text-muted">@w.ShoeDescription</small></td>
+                        <td>@w.Qty</td><td>@w.OrderStatus.Replace("_", " ")</td>
+                        <td>@(w.EmployeeName ?? "—")</td>
+                        <td><span class="emp-badge @(w.AssignmentStatus == "validated" ? "emp-active" : w.AssignmentStatus == "void" ? "emp-inactive" : "work-pending")">@w.StatusLabel</span></td>
+                        <td class="text-nowrap">@(w.AssignmentStatus == "validated" && w.Credit.HasValue ? IncentiveTime.Rupiah(w.Credit.Value) : "—")</td>
+                        <td><a asp-action="Edit" asp-route-id="@w.ItemId" class="btn btn-sm btn-outline-primary text-nowrap">@(w.AssignmentId.HasValue ? "Detail" : "Tugaskan")</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @if (Model.HasMore) { <p class="employee-note">Menampilkan 100 item terbaru. Gunakan pencarian nomor resi untuk menemukan item lainnya.</p> }
+    <p class="employee-note">Satu teknisi per baris layanan. Status pesanan berasal dari POS/tracking; penugasan tidak mengubah status pesanan maupun pembayaran pelanggan.</p>
+</div>

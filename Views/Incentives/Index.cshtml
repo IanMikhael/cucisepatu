@@ -1,0 +1,78 @@
+@model MyKicksBuddy.Models.Payroll.IncentiveIndexModel
+@using MyKicksBuddy.Models.Payroll
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Tarif Insentif";
+    var today = IncentiveTime.Now.Date;
+}
+<link rel="stylesheet" href="~/css/payroll/employees.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/payroll/incentives.css" asp-append-version="true" />
+<div class="employee-page incentive-page">
+    <div class="employee-header">
+        <div><h1>Tarif Insentif</h1><p>Atur insentif per unit layanan yang dikerjakan karyawan.</p></div>
+        <a asp-controller="WorkAssignments" asp-action="Index" class="btn btn-outline-primary">Penugasan Karyawan</a>
+    </div>
+    @if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+    @if (TempData["Error"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+    <div class="employee-stats">
+        <div class="mkb-card"><span>Layanan aktif</span><strong>@Model.Services.Count(s => s.IsActive)</strong></div>
+        <div class="mkb-card"><span>Aktif dengan tarif berlaku</span><strong class="text-success">@Model.Services.Count(s => s.IsActive && s.Amount.HasValue)</strong></div>
+        <div class="mkb-card"><span>Aktif tanpa tarif</span><strong>@Model.Services.Count(s => s.IsActive && !s.Amount.HasValue)</strong></div>
+    </div>
+    <div class="incentive-grid">
+        <section class="mkb-card">
+            <h2>Tarif berlaku saat ini</h2>
+            <div class="table-responsive">
+                <table class="table align-middle employee-table mb-0">
+                    <thead><tr><th>Layanan</th><th>Insentif/unit</th><th>Sejak</th></tr></thead>
+                    <tbody>
+                    @if (Model.Services.Count == 0) { <tr><td colspan="3" class="py-4 text-center text-muted">Belum ada layanan.</td></tr> }
+                    @foreach (var s in Model.Services)
+                    {
+                        <tr>
+                            <td><strong>@s.ServiceName</strong>@if (!s.IsActive) { <small class="d-block text-muted">Nonaktif</small> }</td>
+                            <td class="text-nowrap">@(s.Amount.HasValue ? IncentiveTime.Rupiah(s.Amount.Value) : "Belum diatur")</td>
+                            <td class="text-nowrap">@(s.EffectiveFrom?.ToString("dd/MM/yyyy") ?? "—")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section class="mkb-card">
+            <h2>Tambah tarif</h2>
+            <form asp-action="Add" method="post" class="incentive-form">
+                <div><label for="ServiceId" class="form-label">Layanan</label>
+                    <select id="ServiceId" name="ServiceId" class="form-select" required>
+                        <option value="">Pilih layanan</option>
+                        @foreach (var s in Model.Services)
+                        { <option value="@s.ServiceId">@s.ServiceName @(s.IsActive ? "" : "(Nonaktif)")</option> }
+                    </select>
+                </div>
+                <div><label for="Amount" class="form-label">Insentif per unit (Rp)</label>
+                    <input id="Amount" name="Amount" type="number" min="0" max="9999999999" step="1" class="form-control" placeholder="3000" required />
+                </div>
+                <div><label for="EffectiveFrom" class="form-label">Berlaku sejak</label>
+                    <input id="EffectiveFrom" name="EffectiveFrom" type="date" min="2000-01-01" value="@today.ToString("yyyy-MM-dd")" class="form-control" required />
+                </div>
+                <p class="employee-note mb-0">Tarif baru berlaku sesuai tanggal efektif. Nominal yang sudah tervalidasi tidak berubah. Isi 0 jika layanan tidak mendapat insentif.</p>
+                <button type="submit" class="btn btn-primary-mkb">Simpan Tarif</button>
+            </form>
+        </section>
+    </div>
+    <section class="mkb-card mt-3">
+        <h2>Riwayat tarif</h2>
+        <div class="table-responsive">
+            <table class="table align-middle employee-table mb-0">
+                <thead><tr><th>Layanan</th><th>Tarif/unit</th><th>Tanggal berlaku</th></tr></thead>
+                <tbody>
+                @if (Model.History.Count == 0) { <tr><td colspan="3" class="text-center text-muted py-4">Belum ada tarif tersimpan.</td></tr> }
+                @foreach (var r in Model.History)
+                {
+                    <tr><td>@r.ServiceName</td><td>@IncentiveTime.Rupiah(r.Amount)</td><td>@r.EffectiveFrom.ToString("dd/MM/yyyy")</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>

@@ -1,0 +1,83 @@
+@model MyKicksBuddy.Models.Payroll.AttendanceIndexViewModel
+@using MyKicksBuddy.Models.Payroll
+@using System.Globalization
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Absensi Karyawan";
+    var today = AttendancePeriod.Today;
+    var culture = CultureInfo.GetCultureInfo("id-ID");
+    var recorded = Model.Rows.Count(r => r.AttendanceId.HasValue);
+}
+<link rel="stylesheet" href="~/css/payroll/employees.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/payroll/attendance.css" asp-append-version="true" />
+<div class="employee-page attendance-page">
+    <div class="employee-header">
+        <div><h1>Absensi Karyawan</h1><p>Kelola rekap kehadiran bulanan sebagai dasar penggajian.</p></div>
+        <a asp-controller="Employees" asp-action="Index" class="btn btn-outline-secondary">Data Karyawan</a>
+    </div>
+    @if (TempData["Success"] is string message)
+    {
+        <div class="alert alert-success" role="status">@message</div>
+    }
+    <form asp-action="Index" method="get" class="employee-filters attendance-filters">
+        <div>
+            <label for="month" class="form-label">Bulan</label>
+            <select id="month" name="month" class="form-select">
+                @for (var m = 1; m <= 12; m++)
+                {
+                    <option value="@m" selected="@(Model.Month == m)">@culture.DateTimeFormat.GetMonthName(m)</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="year" class="form-label">Tahun</label>
+            <input id="year" name="year" type="number" class="form-control" min="2000" max="@today.Year" value="@Model.Year" required />
+        </div>
+        <button type="submit" class="btn btn-primary-mkb">Tampilkan</button>
+        <a asp-action="Index" class="btn btn-light">Bulan ini</a>
+    </form>
+    <div class="employee-stats">
+        <div class="mkb-card"><span>Karyawan dalam daftar</span><strong>@Model.Rows.Count</strong></div>
+        <div class="mkb-card"><span>Rekap tercatat</span><strong class="text-success">@recorded</strong></div>
+        <div class="mkb-card"><span>Belum tercatat</span><strong class="text-muted">@(Model.Rows.Count - recorded)</strong></div>
+    </div>
+    <div class="attendance-table-title"><h2>@AttendancePeriod.Label(Model.Year, Model.Month)</h2><span>Hari</span></div>
+    <div class="mkb-card p-0 employee-table-wrap">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 employee-table attendance-table">
+                <thead><tr>
+                    <th>Karyawan</th><th>Terjadwal</th><th>Hadir</th><th>Sakit<br />dibayar</th>
+                    <th>Izin<br />dibayar</th><th>Cuti<br />dibayar</th><th>Izin tidak<br />dibayar</th><th>Alfa</th>
+                    <th>Status rekap</th><th>Aksi</th>
+                </tr></thead>
+                <tbody>
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr><td colspan="10" class="text-center py-5 text-muted">Belum ada karyawan untuk periode ini.</td></tr>
+                }
+                @foreach (var row in Model.Rows)
+                {
+                    var hasRecap = row.AttendanceId.HasValue;
+                    <tr>
+                        <td>
+                            <strong>@row.FullName</strong>
+                            <small class="d-block text-muted">@row.EmployeeCode · @row.JobTitle</small>
+                            @if (!row.IsActive) { <span class="emp-badge emp-inactive">Nonaktif</span> }
+                        </td>
+                        <td>@(hasRecap ? row.ScheduledDays.ToString() : "—")</td>
+                        <td>@(hasRecap ? row.PresentDays.ToString() : "—")</td>
+                        <td>@(hasRecap ? row.PaidSickDays.ToString() : "—")</td>
+                        <td>@(hasRecap ? row.PaidPermissionDays.ToString() : "—")</td>
+                        <td>@(hasRecap ? row.PaidLeaveDays.ToString() : "—")</td>
+                        <td>@(hasRecap ? row.UnpaidPermissionDays.ToString() : "—")</td>
+                        <td>@(hasRecap ? row.UnpaidAbsenceDays.ToString() : "—")</td>
+                        <td><span class="emp-badge @(row.IsLocked ? "emp-inactive" : hasRecap ? "emp-active" : "attendance-pending")">@(row.IsLocked ? "Terkunci" : hasRecap ? "Tercatat" : "Belum diisi")</span></td>
+                        <td><a asp-action="Edit" asp-route-id="@row.EmployeeId" asp-route-year="@Model.Year" asp-route-month="@Model.Month" class="btn btn-sm btn-outline-primary text-nowrap">@(row.IsLocked ? "Lihat" : hasRecap ? "Ubah" : "Isi absensi")</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p class="employee-note">Karyawan nonaktif tetap dapat muncul untuk melengkapi riwayat. Pastikan periode kerja sesuai kondisi aktual. Rekap yang sudah digunakan payroll hanya dapat dilihat.</p>
+</div>

@@ -1,0 +1,71 @@
+@model MyKicksBuddy.Models.Payroll.PayrollHistoryModel
+@using MyKicksBuddy.Models.Payroll
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Riwayat Slip Gaji";
+}
+<link rel="stylesheet" href="~/css/payroll/employees.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/payroll/payroll-dashboard.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/payroll/payroll-payment.css" asp-append-version="true" />
+<div class="employee-page payroll-dashboard">
+    <a asp-controller="Payroll" asp-action="Index" class="employee-back">← Kembali ke Penggajian</a>
+    <div class="payroll-dash-header">
+        <div><h1>Riwayat Slip Gaji</h1><p>Payroll yang sudah dibayar dan slip yang dapat diunduh kembali.</p></div>
+    </div>
+    <form asp-action="History" method="get" class="payroll-period-form mb-4">
+        @if (Model.EmployeeId.HasValue)
+        {
+            <input type="hidden" name="employeeId" value="@Model.EmployeeId" />
+        }
+        <label for="history-year">Tahun:</label>
+        <input type="number" id="history-year" name="year" min="2000" max="@AttendancePeriod.Today.Year" value="@Model.Year" required />
+        <button type="submit" class="payroll-period-apply">Tampilkan</button>
+        @if (Model.EmployeeId.HasValue)
+        {
+            <a asp-action="History" asp-route-year="@Model.Year" class="payroll-outline">Semua Karyawan</a>
+        }
+    </form>
+    <div class="payroll-summary-grid">
+        <section class="payroll-summary-card">
+            <span>Slip tercatat</span><strong>@Model.Rows.Count</strong>
+        </section>
+        <section class="payroll-summary-card">
+            <span>Total tercatat dibayar</span><strong>@IncentiveTime.Rupiah(Model.Rows.Sum(x => x.TotalPaid))</strong>
+        </section>
+    </div>
+    @if (Model.EmployeeId.HasValue)
+    {
+        var selected = Model.Rows.FirstOrDefault();
+        <p class="employee-note">Riwayat khusus karyawan @(selected is null ? "#" + Model.EmployeeId.Value : selected.FullName + " · " + selected.EmployeeCode)</p>
+    }
+    <section class="payroll-dash-table-card">
+        <div class="payroll-table-scroll" tabindex="0" aria-label="Tabel riwayat slip; gulir horizontal jika diperlukan">
+            <table class="payroll-dash-table">
+                <thead><tr><th scope="col">Periode</th><th scope="col">Karyawan</th><th scope="col">Peran</th><th scope="col">Tanggal bayar</th><th scope="col">Metode</th><th scope="col" class="payroll-numeric">Dibayar</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead>
+                <tbody>
+                    @if (Model.Rows.Count == 0)
+                    { <tr><td colspan="8" class="payroll-empty">Belum ada payroll yang dibayar pada tahun ini.</td></tr> }
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr>
+                            <td>@AttendancePeriod.Label(row.Year, row.Month)</td>
+                            <td><strong class="payroll-name">@row.FullName</strong><small>@row.EmployeeCode</small></td>
+                            <td>@row.JobTitle</td>
+                            <td>@(row.PaymentDate?.ToString("dd/MM/yyyy") ?? "—")</td>
+                            <td>@(row.PaymentMethod switch { "tunai" => "Tunai", "transfer_bank" => "Transfer Bank", _ => "—" })</td>
+                            <td class="payroll-numeric payroll-total">@IncentiveTime.Rupiah(row.TotalPaid)</td>
+                            <td><span class="payroll-status is-paid">Sudah Dibayar</span></td>
+                            <td class="payroll-act">
+                                <a asp-action="Slip" asp-route-id="@row.PayrollId">Slip PDF</a>
+                                <a asp-controller="Payroll" asp-action="Detail" asp-route-id="@row.PayrollId" class="payroll-secondary-action">Detail</a>
+                                @if (!Model.EmployeeId.HasValue)
+                                { <a asp-action="History" asp-route-year="@Model.Year" asp-route-employeeId="@row.EmployeeId" class="payroll-secondary-action">Riwayat Karyawan</a> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <p class="employee-note">Dokumen dibuat dari snapshot payroll yang tersimpan. Unduhan tidak mengubah catatan pembayaran.</p>
+</div>

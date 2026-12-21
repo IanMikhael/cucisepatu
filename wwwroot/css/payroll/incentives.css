@@ -1,0 +1,14 @@
+.incentive-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.incentive-page h2 { font-size: 17px; font-weight: 700; margin: 0 0 16px; }
+.incentive-form { display: grid; gap: 15px; }
+.incentive-form .form-label { font-size: 14px; font-weight: 600; color: #334155; }
+.incentive-form .form-control, .incentive-form .form-select { min-height: 42px; border-radius: 10px; border-color: #dce3eb; }
+.work-table { min-width: 1050px; }
+.work-pending { background: #fff3dd; color: #965b14; }
+.work-details { display: grid; grid-template-columns: minmax(110px, 38%) minmax(0, 1fr); gap: 12px 14px; margin: 0; font-size: 14px; }
+.work-details dt { color: #526176; font-weight: 500; }
+.work-details dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.work-estimate { border-radius: 12px; background: #f2f5fa; padding: 16px; margin-bottom: 8px; }
+.work-estimate span { display: block; color: #526176; font-size: 13px; }
+.work-estimate strong { font-size: 24px; display: block; margin-top: 5px; }
+@media (max-width: 1000px) { .incentive-grid { grid-template-columns: 1fr; } }

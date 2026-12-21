@@ -134,10 +134,29 @@
             color: #fff;
         }
     </style>
+    <link rel="stylesheet" href="~/css/dashboard-sidebar.css" asp-append-version="true" />
 </head>
-<body>
-    <aside class="mkb-sidebar">
-        <div class="d-flex align-items-center gap-2 px-1 mb-4">
+<body class="mkb-dashboard-shell">
+    <header id="mkb-mobile-header" class="mkb-mobile-header">
+        <button id="mkb-mobile-menu-toggle" class="mkb-mobile-menu-toggle" type="button"
+                aria-label="Buka menu navigasi" aria-controls="mkb-dashboard-sidebar" aria-expanded="false">
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+        </button>
+        <div class="mkb-mobile-brand">
+            <strong>MyKicksBuddy</strong>
+            <small>@roleLabel</small>
+        </div>
+    </header>
+    <div id="mkb-sidebar-backdrop" class="mkb-sidebar-backdrop" aria-hidden="true" hidden></div>
+    <aside class="mkb-sidebar" id="mkb-dashboard-sidebar" aria-label="Navigasi dashboard">
+        <button id="mkb-sidebar-close" class="mkb-sidebar-close" type="button" aria-label="Tutup menu navigasi">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+        </button>
+        <div class="d-flex align-items-center gap-2 px-1 mb-4 mkb-sidebar-brand">
             <span class="brand-icon">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M3 16h18v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-2Z" />
@@ -173,6 +192,22 @@
                     <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                     <span>Akun Kasir</span>
                 </a>
+                <a asp-controller="Employees"
+                   asp-action="Index"
+                   class="nav-item-mkb @(currentController == "Employees" ? "active" : "")">
+                    <svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 7h6M19 4v6"/></svg>
+                    <span>Data Karyawan</span>
+                </a>
+                <a asp-controller="Attendance" asp-action="Index"
+                   class="nav-item-mkb @(currentController == "Attendance" ? "active" : "")">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5 2 2 4-4"/></svg>
+                    <span>Absensi Karyawan</span>
+                </a>
+                <a asp-controller="WorkAssignments" asp-action="Index"
+                   class="nav-item-mkb @(currentController == "WorkAssignments" || currentController == "Incentives" ? "active" : "")">
+                    <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 4V2h6v2M8 11h8m-8 5h8"/></svg>
+                    <span>Penugasan &amp; Insentif</span>
+                </a>
                 <a href="#" class="nav-item-mkb">
                     <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
                     <span>Laporan</span>
@@ -181,7 +216,7 @@
                     <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
                     <span>Halaman Depan (CMS)</span>
                 </a>
-                <a href="#" class="nav-item-mkb">
+                <a asp-controller="Payroll" asp-action="Index" class="nav-item-mkb @(currentController == "Payroll" ? "active" : "")">
                     <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
                     <span>Penggajian</span>
                 </a>
@@ -207,8 +242,9 @@
         </div>
     </aside>
 
-    <main class="mkb-main">
+    <main class="mkb-main" id="mkb-dashboard-main">
         @RenderBody()
     </main>
+    <script src="~/js/dashboard-sidebar.js" asp-append-version="true"></script>
 </body>
 </html>
