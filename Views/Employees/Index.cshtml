@@ -1,0 +1,88 @@
+@model MyKicksBuddy.Models.Payroll.EmployeeIndexViewModel
+@using System.Globalization
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Data Karyawan";
+    var idr = CultureInfo.GetCultureInfo("id-ID");
+}
+<link rel="stylesheet" href="~/css/payroll/employees.css" asp-append-version="true" />
+<div class="employee-page">
+    <div class="employee-header">
+        <div>
+            <h1>Data Karyawan</h1>
+            <p>Kelola identitas, jabatan, dan pengaturan gaji karyawan.</p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary-mkb">+ Tambah Karyawan</a>
+    </div>
+
+    @if (TempData["Success"] is string message)
+    {
+        <div class="alert alert-success" role="status">@message</div>
+    }
+
+    <div class="employee-stats">
+        <div class="mkb-card"><span>Total karyawan</span><strong>@Model.Total</strong></div>
+        <div class="mkb-card"><span>Aktif</span><strong class="text-success">@Model.Active</strong></div>
+        <div class="mkb-card"><span>Nonaktif</span><strong class="text-muted">@Model.Inactive</strong></div>
+    </div>
+
+    <form asp-action="Index" method="get" class="employee-filters">
+        <label class="visually-hidden" for="q">Cari karyawan</label>
+        <input id="q" name="q" type="search" value="@Model.Search" maxlength="150"
+               class="form-control" placeholder="Cari kode, nama, atau jabatan" />
+        <label class="visually-hidden" for="status">Status</label>
+        <select id="status" name="status" class="form-select">
+            <option value="all" selected="@(Model.Status == "all")">Semua status</option>
+            <option value="active" selected="@(Model.Status == "active")">Aktif</option>
+            <option value="inactive" selected="@(Model.Status == "inactive")">Nonaktif</option>
+        </select>
+        <button type="submit" class="btn btn-outline-primary">Terapkan</button>
+        <a asp-action="Index" class="btn btn-light">Reset</a>
+    </form>
+
+    <div class="mkb-card p-0 employee-table-wrap">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 employee-table">
+                <thead>
+                    <tr>
+                        <th>Karyawan</th><th>Jabatan</th><th>Akun staf</th>
+                        <th>Gaji pokok</th><th>Status</th><th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model.Employees.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center py-5 text-muted">
+                        @(Model.Total == 0 ? "Belum ada data karyawan. Tambahkan karyawan pertama." : "Tidak ada karyawan yang sesuai filter.")
+                    </td></tr>
+                }
+                @foreach (var e in Model.Employees)
+                {
+                    <tr>
+                        <td><strong>@e.FullName</strong><small class="d-block text-muted">@e.EmployeeCode</small></td>
+                        <td>@e.JobTitle</td>
+                        <td>@(e.AccountName ?? "Tanpa akun")</td>
+                        <td class="text-nowrap">Rp @e.BaseSalary.ToString(e.BaseSalary == decimal.Truncate(e.BaseSalary) ? "N0" : "N2", idr)</td>
+                        <td>
+                            <span class="emp-badge @(e.IsActive ? "emp-active" : "emp-inactive")">
+                                @(e.IsActive ? "Aktif" : "Nonaktif")
+                            </span>
+                        </td>
+                        <td class="text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@e.Id" class="btn btn-sm btn-outline-primary">Ubah</a>
+                            <form asp-action="SetActive" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@e.Id" />
+                                <input type="hidden" name="active" value="@(e.IsActive ? "false" : "true")" />
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                    @(e.IsActive ? "Nonaktifkan" : "Aktifkan")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p class="employee-note">Karyawan tidak dihapus permanen agar riwayat penggajian tetap tersimpan. Status karyawan berbeda dari status akun login.</p>
+</div>

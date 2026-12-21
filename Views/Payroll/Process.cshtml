@@ -1,0 +1,120 @@
+@model MyKicksBuddy.Models.Payroll.PayrollProcessModel
+@using MyKicksBuddy.Models.Payroll
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Hitung Gaji";
+    var s = Model.Source;
+    var c = Model.Calculation;
+}
+<link rel="stylesheet" href="~/css/payroll/employees.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/payroll/payroll.css" asp-append-version="true" />
+<div class="employee-page payroll-page">
+    <a asp-action="Index" asp-route-year="@s.Year" asp-route-month="@s.Month" class="employee-back">← Kembali ke Penggajian</a>
+    <div class="employee-header"><div><h1>Hitung Gaji</h1><p>@s.FullName · @s.EmployeeCode · @AttendancePeriod.Label(s.Year, s.Month)</p></div></div>
+    @if (s.Year == AttendancePeriod.Today.Year && s.Month == AttendancePeriod.Today.Month)
+    {
+        <div class="alert alert-warning">Periode masih berlangsung. Pastikan ini hanya draft simulasi atau rekap sudah diperiksa; payroll dapat dibatalkan selama belum disetujui.</div>
+    }
+    @if (s.PendingCompletedWork > 0)
+    { <div class="alert alert-danger">Terdapat @s.PendingCompletedWork pekerjaan selesai yang belum tervalidasi atau tanpa timestamp. Selesaikan peninjauan penugasan dahulu.</div> }
+    <div class="payroll-grid">
+        <section class="mkb-card">
+            <h2>Data dasar</h2>
+            <dl class="payroll-dl">
+                <dt>Gaji pokok</dt><dd>@IncentiveTime.Rupiah(s.BaseSalary)</dd>
+                <dt>Uang makan / hadir</dt><dd>@IncentiveTime.Rupiah(s.MealRatePerDay)</dd>
+                <dt>Transportasi bulanan</dt><dd>@IncentiveTime.Rupiah(s.TransportAllowance)</dd>
+            </dl>
+            <hr />
+            <h2>Absensi periode</h2>
+            <dl class="payroll-dl">
+                <dt>Terjadwal</dt><dd>@s.ScheduledDays hari</dd>
+                <dt>Hadir</dt><dd>@s.PresentDays hari</dd>
+                <dt>Sakit dibayar</dt><dd>@s.PaidSickDays hari</dd>
+                <dt>Izin dibayar</dt><dd>@s.PaidPermissionDays hari</dd>
+                <dt>Cuti dibayar</dt><dd>@s.PaidLeaveDays hari</dd>
+                <dt>Izin tidak dibayar</dt><dd>@s.UnpaidPermissionDays hari</dd>
+                <dt>Alfa</dt><dd>@s.UnpaidAbsenceDays hari</dd>
+            </dl>
+            <hr />
+            <h2>Insentif tervalidasi</h2>
+            @if (s.Credits.Count == 0) { <p class="text-muted mb-0">Belum ada kredit pekerjaan pada periode ini.</p> }
+            else
+            {
+                <div class="table-responsive"><table class="table align-middle mb-0 payroll-compact">
+                    <thead><tr><th>Layanan</th><th>Qty</th><th>Tarif</th><th>Total</th></tr></thead>
+                    <tbody>
+                    @foreach (var g in s.Credits.GroupBy(x => new { x.ServiceName, x.UnitAmount }))
+                    {
+                        var qty = g.Sum(x => (decimal)x.Qty);
+                        <tr><td>@g.Key.ServiceName</td><td>@qty</td><td>@IncentiveTime.Rupiah(g.Key.UnitAmount)</td><td>@IncentiveTime.Rupiah(g.Key.UnitAmount * qty)</td></tr>
+                    }
+                    </tbody>
+                </table></div>
+            }
+            <p class="employee-note mb-0">Periksa semua penugasan pekerjaan selesai, termasuk item POS yang belum ditugaskan, sebelum membuat draft.</p>
+        </section>
+        <section class="mkb-card">
+            <h2>Tambahan dan potongan manual</h2>
+            <form asp-action="Preview" method="post" class="payroll-form">
+                <input asp-for="Input.EmployeeId" type="hidden" />
+                <input asp-for="Input.Year" type="hidden" />
+                <input asp-for="Input.Month" type="hidden" />
+                <input asp-for="Input.PreviewHash" type="hidden" />
+                <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+                <div>
+                    <label asp-for="Input.Bonus" class="form-label">Bonus (Rp)</label>
+                    <input asp-for="Input.Bonus" type="number" min="0" max="9999999999" step="1" class="form-control" required />
+                    <label asp-for="Input.BonusReason" class="form-label mt-2">Keterangan bonus</label>
+                    <input asp-for="Input.BonusReason" maxlength="250" class="form-control" placeholder="Contoh: Bonus target" />
+                </div>
+                <div>
+                    <label asp-for="Input.Overtime" class="form-label">Upah lembur (Rp)</label>
+                    <input asp-for="Input.Overtime" type="number" min="0" max="9999999999" step="1" class="form-control" required />
+                    <label asp-for="Input.OvertimeReason" class="form-label mt-2">Dasar perhitungan lembur</label>
+                    <input asp-for="Input.OvertimeReason" maxlength="250" class="form-control" />
+                </div>
+                <div>
+                    <label asp-for="Input.OtherDeduction" class="form-label">Potongan lain (Rp)</label>
+                    <input asp-for="Input.OtherDeduction" type="number" min="0" max="9999999999" step="1" class="form-control" required />
+                    <label asp-for="Input.DeductionReason" class="form-label mt-2">Alasan potongan</label>
+                    <input asp-for="Input.DeductionReason" maxlength="250" class="form-control" placeholder="Contoh: Kasbon" />
+                </div>
+                <div><label asp-for="Input.Notes" class="form-label">Catatan periode</label>
+                    <textarea asp-for="Input.Notes" class="form-control" maxlength="255" rows="2"></textarea></div>
+                <p class="employee-note mb-0">Nominal tambahan dan potongan dimasukkan berdasarkan kebijakan yang disetujui. Potongan hari tidak dibayar dihitung otomatis; hak normatif, pajak, iuran dan tarif lembur belum dihitung otomatis.</p>
+                <button type="submit" class="btn btn-primary-mkb" disabled="@(s.PendingCompletedWork > 0)">Hitung / Pratinjau</button>
+                @if (c is not null)
+                {
+                    <hr />
+                    <h2>Konfirmasi draft</h2>
+                    <div class="form-check">
+                        <input asp-for="Input.Confirm" class="form-check-input" />
+                        <label asp-for="Input.Confirm" class="form-check-label">Saya sudah memeriksa absensi, pekerjaan dan rincian gaji.</label>
+                    </div>
+                    <button type="submit" asp-action="CreateDraft" class="btn btn-primary-mkb" id="save-draft">Simpan Draft Payroll</button>
+                    <p class="employee-note mb-0">Jika data berubah setelah pratinjau, hitung ulang. Penyimpanan draft mengunci absensi dan kredit periode ini.</p>
+                }
+            </form>
+        </section>
+    </div>
+    @if (c is not null)
+    {
+        <section class="mkb-card mt-3">
+            <h2>Pratinjau perhitungan</h2>
+            <div class="table-responsive"><table class="table align-middle mb-0">
+                <thead><tr><th>Komponen</th><th>Jumlah</th></tr></thead>
+                <tbody>
+                @foreach (var l in c.Lines)
+                { <tr><td>@l.ComponentLabel @if (!string.IsNullOrWhiteSpace(l.Notes)) { <small class="d-block text-muted">@l.Notes</small> }</td>
+                  <td class="text-end text-nowrap @(l.Direction == "deduction" ? "text-danger" : "")">@(l.Direction == "deduction" && l.Amount > 0 ? "- " : "")@IncentiveTime.Rupiah(l.Amount)</td></tr> }
+                </tbody>
+            </table></div>
+            <div class="payroll-totals">
+                <div><span>Gaji kotor</span><strong>@IncentiveTime.Rupiah(c.GrossPay)</strong></div>
+                <div><span>Total potongan</span><strong>@IncentiveTime.Rupiah(c.AbsenceDeduction + c.OtherDeduction)</strong></div>
+                <div class="payroll-net"><span>Gaji bersih</span><strong>@IncentiveTime.Rupiah(c.NetPay)</strong></div>
+            </div>
+        </section>
+    }
+</div>

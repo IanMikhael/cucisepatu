@@ -1,0 +1,164 @@
+@model MyKicksBuddy.Models.Payroll.PayrollIndexModel
+@using MyKicksBuddy.Models.Payroll
+@using System.Globalization
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Penggajian Karyawan";
+    var culture = CultureInfo.GetCultureInfo("id-ID");
+    var operation = ViewBag.PayrollOperation as PayrollDetailModel;
+    var monthName = culture.DateTimeFormat.GetMonthName(Model.Month);
+    var periodValue = new DateTime(Model.Year, Model.Month, 1).ToString("yyyy-MM", CultureInfo.InvariantCulture);
+    var latest = AttendancePeriod.Today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+    var recorded = Model.Recorded.ToList();
+    var unpaid = Model.Unpaid.ToList();
+    var paid = Model.Paid.ToList();
+    var unprocessed = Model.Unprocessed.ToList();
+    var visible = Model.Visible.ToList();
+    var visibleRecorded = visible.Where(e => e.PayrollId.HasValue).ToList();
+    var filters = new[] { ("all", "Semua"), ("unpaid", "Belum Dibayar"), ("paid", "Sudah Dibayar"), ("unprocessed", "Belum Diproses") };
+}
+<link rel="stylesheet" href="~/css/payroll/employees.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/payroll/payroll-dashboard.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/payroll/payroll-payment.css" asp-append-version="true" />
+<div class="employee-page payroll-dashboard">
+    <div class="payroll-dash-header">
+        <div>
+            <h1>Penggajian Karyawan</h1>
+            <p>Gaji pokok + tunjangan + insentif dan bonus − potongan. Dihitung per bulan.</p>
+        </div>
+        <div class="payroll-dash-actions">
+            <a asp-controller="PayrollDocuments" asp-action="Recap" asp-route-year="@Model.Year" asp-route-month="@Model.Month" asp-route-status="@Model.Filter" class="payroll-outline" title="Unduh rekap periode dan filter status yang sedang ditampilkan">Unduh Rekap PDF</a>
+            <a asp-controller="PayrollDocuments" asp-action="History" asp-route-year="@Model.Year" class="payroll-outline">Riwayat Slip</a>
+            <a asp-controller="Attendance" asp-action="Index" asp-route-year="@Model.Year" asp-route-month="@Model.Month" class="payroll-outline">Rekap Absensi</a>
+            @if (unprocessed.Count > 0)
+            {
+                <a asp-action="Index" asp-route-year="@Model.Year" asp-route-month="@Model.Month" asp-route-status="unprocessed" class="payroll-primary">Proses Gaji @monthName</a>
+            }
+            else
+            {
+                <button type="button" class="payroll-primary" disabled title="Semua karyawan periode ini sudah diproses atau belum tersedia.">Proses Gaji @monthName</button>
+            }
+        </div>
+    </div>
+    @if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+    @if (operation is null && TempData["Error"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+
+    <div class="payroll-dash-toolbar">
+        <form asp-action="Index" method="get" class="payroll-period-form">
+            <input type="hidden" name="status" value="@Model.Filter" />
+            <label for="period">Periode:</label>
+            <input type="month" id="period" name="period" value="@periodValue" min="2000-01" max="@latest" required />
+            <button class="payroll-period-apply" type="submit">Terapkan</button>
+        </form>
+        <nav class="payroll-tabs" aria-label="Filter status penggajian">
+            @foreach (var (value, label) in filters)
+            {
+                <a asp-action="Index" asp-route-year="@Model.Year" asp-route-month="@Model.Month" asp-route-status="@value"
+                   class="payroll-tab @(Model.Filter == value ? "selected" : "")"
+                   aria-current="@(Model.Filter == value ? "page" : null)">@label</a>
+            }
+        </nav>
+    </div>
+
+    <div class="payroll-summary-grid">
+        <section class="payroll-summary-card">
+            <span>Total Gaji Periode</span>
+            <strong>@IncentiveTime.Rupiah(Model.TotalNet)</strong>
+            <small>@recorded.Count payroll tercatat</small>
+        </section>
+        <section class="payroll-summary-card">
+            <span>Sudah Dibayar</span>
+            <strong>@IncentiveTime.Rupiah(Model.PaidAmount)</strong>
+            <small>@paid.Count karyawan</small>
+        </section>
+        <section class="payroll-summary-card">
+            <span>Belum Dibayar</span>
+            <strong>@IncentiveTime.Rupiah(Model.UnpaidAmount)</strong>
+            <small>@unpaid.Count payroll · @unpaid.Count(e => e.Status == "draft") draft</small>
+        </section>
+        <section class="payroll-summary-card">
+            <span>Insentif Periode</span>
+            <strong>@IncentiveTime.Rupiah(Model.TotalIncentive)</strong>
+            <small><a asp-controller="Incentives" asp-action="Index">Tarif per layanan</a></small>
+        </section>
+    </div>
+
+    <section class="payroll-dash-table-card">
+        <div class="payroll-table-scroll" tabindex="0" aria-label="Tabel penggajian; gulir horizontal jika diperlukan">
+            <table class="payroll-dash-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Karyawan</th><th scope="col">Peran</th><th scope="col">Hadir</th>
+                        <th scope="col" class="payroll-numeric">Gaji Pokok</th>
+                        <th scope="col" class="payroll-numeric" title="Uang makan, transportasi, insentif, bonus, dan lembur">Tambahan</th>
+                        <th scope="col" class="payroll-numeric">Potongan</th><th scope="col" class="payroll-numeric">Total Gaji</th>
+                        <th scope="col">Status</th><th scope="col">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (visible.Count == 0)
+                    {
+                        <tr><td colspan="9" class="payroll-empty">@(Model.Filter == "unprocessed" ? "Tidak ada karyawan yang belum diproses pada periode ini." : "Tidak ada payroll yang sesuai dengan periode dan status pilihan.")</td></tr>
+                    }
+                    @foreach (var e in visible)
+                    {
+                        var hasPayroll = e.PayrollId.HasValue;
+                        var statusText = e.Status switch { "paid" => "Sudah Dibayar", "approved" => "Belum Dibayar", "draft" => "Draft", _ => "Belum Diproses" };
+                        var statusStyle = e.Status switch { "paid" => "is-paid", "approved" => "is-unpaid", "draft" => "is-draft", _ => "is-unprocessed" };
+                        <tr>
+                            <td><strong class="payroll-name">@e.FullName</strong><small>@e.EmployeeCode @(e.IsActive ? "" : "· Nonaktif")</small></td>
+                            <td>@e.JobTitle</td>
+                            <td class="payroll-days">@(e.PresentDays.HasValue ? e.PresentDays + " hari" : "—")</td>
+                            <td class="payroll-numeric">@(e.BaseSalary.HasValue ? IncentiveTime.Rupiah(e.BaseSalary.Value) : "—")</td>
+                            <td class="payroll-numeric">@(hasPayroll ? IncentiveTime.Rupiah(e.AdditionalPay) : "—")</td>
+                            <td class="payroll-numeric">@(hasPayroll ? IncentiveTime.Rupiah(e.TotalDeduction) : "—")</td>
+                            <td class="payroll-numeric payroll-total">@(e.NetPay.HasValue ? IncentiveTime.Rupiah(e.NetPay.Value) : "—")</td>
+                            <td><span class="payroll-status @statusStyle">@statusText</span></td>
+                            <td class="payroll-act">
+                                @if (e.Status is "draft" or "approved")
+                                {
+                                    <a asp-action="Index" asp-route-year="@Model.Year" asp-route-month="@Model.Month"
+                                       asp-route-status="@Model.Filter" asp-route-operationId="@e.PayrollId">@(e.Status == "draft" ? "Setujui" : "Bayar")</a>
+                                    <a asp-action="Detail" asp-route-id="@e.PayrollId" class="payroll-secondary-action">Detail</a>
+                                }
+                                else if (hasPayroll)
+                                {
+                                    if (e.Status == "paid")
+                                    {
+                                        <a asp-controller="PayrollDocuments" asp-action="Slip" asp-route-id="@e.PayrollId">Slip PDF</a>
+                                        <a asp-action="Detail" asp-route-id="@e.PayrollId" class="payroll-secondary-action">Detail</a>
+                                    }
+                                    else { <a asp-action="Detail" asp-route-id="@e.PayrollId">Detail</a> }
+                                }
+                                else if (e.AttendanceId.HasValue) { <a asp-action="Process" asp-route-id="@e.EmployeeId" asp-route-year="@Model.Year" asp-route-month="@Model.Month">Hitung</a> }
+                                else { <a asp-controller="Attendance" asp-action="Edit" asp-route-id="@e.EmployeeId" asp-route-year="@Model.Year" asp-route-month="@Model.Month">Isi absensi</a> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                @if (visibleRecorded.Count > 0)
+                {
+                    <tfoot>
+                        <tr>
+                            <th colspan="3" scope="row">Total ditampilkan</th>
+                            <td class="payroll-numeric">@IncentiveTime.Rupiah(visibleRecorded.Sum(e => e.BaseSalary ?? 0))</td>
+                            <td class="payroll-numeric">@IncentiveTime.Rupiah(visibleRecorded.Sum(e => e.AdditionalPay))</td>
+                            <td class="payroll-numeric">@IncentiveTime.Rupiah(visibleRecorded.Sum(e => e.TotalDeduction))</td>
+                            <td class="payroll-numeric payroll-total">@IncentiveTime.Rupiah(visibleRecorded.Sum(e => e.NetPay ?? 0))</td>
+                            <td colspan="2"></td>
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+    </section>
+    <div class="payroll-dash-note">
+        Tambahan meliputi uang makan, transportasi, insentif layanan tervalidasi, bonus, dan lembur.
+        Ringkasan periode hanya mencakup payroll tersimpan, termasuk draft; karyawan belum diproses belum termasuk total.
+    </div>
+</div>
+
+@if (operation is not null)
+{
+    @await Html.PartialAsync("_PayrollOperation", operation)
+}

@@ -11,4 +11,10 @@
     <PackageReference Include="MySqlConnector" Version="3.0.0" />
   </ItemGroup>
 
+  <!-- MyKicksBuddy Payroll PDF (Tahap 10) -->
+  <ItemGroup>
+    <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.4" />
+    <EmbeddedResource Include="Assets/PayrollFonts/NotoSans-Regular.ttf" LogicalName="MyKicksBuddy.PayrollFonts.NotoSans-Regular.ttf" />
+    <EmbeddedResource Include="Assets/PayrollFonts/NotoSans-Bold.ttf" LogicalName="MyKicksBuddy.PayrollFonts.NotoSans-Bold.ttf" />
+  </ItemGroup>
 </Project>

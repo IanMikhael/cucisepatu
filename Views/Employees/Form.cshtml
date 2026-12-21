@@ -1,0 +1,83 @@
+@model MyKicksBuddy.Models.Payroll.EmployeeForm
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    Layout = "_DashboardLayout";
+    var editing = Model.Id != 0;
+    var action = editing ? "Edit" : "Create";
+    var heading = editing ? "Ubah Karyawan" : "Tambah Karyawan";
+    ViewData["Title"] = heading;
+    var accounts = (IEnumerable<SelectListItem>?)ViewBag.Accounts ?? Array.Empty<SelectListItem>();
+}
+<link rel="stylesheet" href="~/css/payroll/employees.css" asp-append-version="true" />
+<div class="employee-page">
+    <a asp-action="Index" class="employee-back">← Kembali ke Data Karyawan</a>
+    <div class="employee-header">
+        <div><h1>@heading</h1><p>Isi data karyawan dan komponen gaji dasar.</p></div>
+    </div>
+    <form asp-action="@action" asp-route-id="@(editing ? Model.Id.ToString() : null)" method="post" class="employee-form">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+        <section class="mkb-card">
+            <h2>Identitas karyawan</h2>
+            <div class="employee-form-grid">
+                <div>
+                    <label asp-for="EmployeeCode" class="form-label"></label>
+                    <input asp-for="EmployeeCode" class="form-control" placeholder="EMP-001" maxlength="30" required />
+                    <span asp-validation-for="EmployeeCode" class="text-danger small"></span>
+                </div>
+                <div>
+                    <label asp-for="FullName" class="form-label"></label>
+                    <input asp-for="FullName" class="form-control" maxlength="150" required />
+                    <span asp-validation-for="FullName" class="text-danger small"></span>
+                </div>
+                <div>
+                    <label asp-for="JobTitle" class="form-label"></label>
+                    <input asp-for="JobTitle" class="form-control" placeholder="Shoe Technician / Kasir" maxlength="100" required />
+                    <span asp-validation-for="JobTitle" class="text-danger small"></span>
+                </div>
+                <div>
+                    <label asp-for="Phone" class="form-label"></label>
+                    <input asp-for="Phone" type="tel" class="form-control" maxlength="20" />
+                    <span asp-validation-for="Phone" class="text-danger small"></span>
+                </div>
+                <div>
+                    <label asp-for="HireDate" class="form-label"></label>
+                    <input asp-for="HireDate" type="date" class="form-control" />
+                    <span asp-validation-for="HireDate" class="text-danger small"></span>
+                </div>
+                <div>
+                    <label asp-for="UserId" class="form-label"></label>
+                    <select asp-for="UserId" asp-items="accounts" class="form-select">
+                        <option value="">Tanpa akun login</option>
+                    </select>
+                    <span asp-validation-for="UserId" class="text-danger small"></span>
+                    <small class="employee-note">Staf cuci tidak wajib memiliki akun.</small>
+                </div>
+            </div>
+        </section>
+        <section class="mkb-card">
+            <h2>Pengaturan gaji</h2>
+            <div class="employee-form-grid">
+                <div>
+                    <label asp-for="BaseSalary" class="form-label"></label>
+                    <input asp-for="BaseSalary" type="number" min="0" max="9999999999.99" step="0.01" class="form-control" required />
+                    <span asp-validation-for="BaseSalary" class="text-danger small"></span>
+                </div>
+                <div>
+                    <label asp-for="MealRatePerDay" class="form-label"></label>
+                    <input asp-for="MealRatePerDay" type="number" min="0" max="9999999999.99" step="0.01" class="form-control" required />
+                    <span asp-validation-for="MealRatePerDay" class="text-danger small"></span>
+                </div>
+                <div>
+                    <label asp-for="MonthlyTransportAllowance" class="form-label"></label>
+                    <input asp-for="MonthlyTransportAllowance" type="number" min="0" max="9999999999.99" step="0.01" class="form-control" required />
+                    <span asp-validation-for="MonthlyTransportAllowance" class="text-danger small"></span>
+                </div>
+            </div>
+            <p class="employee-note mb-0 mt-3">Nominal ini merupakan pengaturan master. Riwayat payroll yang sudah diproses akan memakai snapshot periode masing-masing.</p>
+        </section>
+        <div class="employee-form-actions">
+            <a asp-action="Index" class="btn btn-outline-secondary">Batal</a>
+            <button type="submit" class="btn btn-primary-mkb">Simpan Karyawan</button>
+        </div>
+    </form>
+</div>

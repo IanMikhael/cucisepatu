@@ -1,0 +1,111 @@
+@model MyKicksBuddy.Models.Payroll.PayrollDetailModel
+@using MyKicksBuddy.Models.Payroll
+@using System.Globalization
+@{
+    var p = Model.Payroll;
+    var approval = p.Status == "draft";
+    var today = AttendancePeriod.Today;
+    var current = p.Year == today.Year && p.Month == today.Month;
+    var development = ViewBag.PayrollDevelopment is bool dev && dev;
+    var allowed = !current || development;
+    var first = new DateTime(p.Year,p.Month,1);
+    var minimum = current && development ? first : AttendancePeriod.LastDay(p.Year,p.Month);
+    var returnUrl = Url.Action("Index","Payroll",new { year=p.Year,month=p.Month });
+    var title = approval ? "Setujui Payroll" : "Bayar Gaji Karyawan";
+}
+<dialog id="payroll-operation" class="payroll-operation-dialog" open aria-labelledby="operation-heading">
+    <div class="payroll-operation-content">
+        <div class="payroll-operation-header">
+            <div><h2 id="operation-heading">@title</h2><p>@p.FullName · @p.JobTitle · @AttendancePeriod.Label(p.Year,p.Month)</p></div>
+            <a href="@returnUrl" class="payroll-modal-close" aria-label="Tutup">×</a>
+        </div>
+        @if (TempData["Error"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+        @if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+        <div class="payroll-modal-summary">
+            <div><span>Gaji pokok (@p.PresentDays hari hadir)</span><strong>@IncentiveTime.Rupiah(p.BaseSalary)</strong></div>
+            <div><span>Uang makan dan transportasi</span><strong>@IncentiveTime.Rupiah(p.MealAllowance+p.TransportAllowance)</strong></div>
+            <div><span>Insentif layanan</span><strong>@IncentiveTime.Rupiah(p.Incentive)</strong></div>
+            <div><span>Bonus dan lembur</span><strong>@IncentiveTime.Rupiah(p.Bonus+p.OvertimePay)</strong></div>
+            <div><span>Potongan</span><strong class="text-danger">−@IncentiveTime.Rupiah(p.AbsenceDeduction+p.OtherDeduction)</strong></div>
+            <div class="payroll-modal-total"><span>Total diterima</span><strong>@IncentiveTime.Rupiah(p.NetPay)</strong></div>
+        </div>
+        @if (!allowed)
+        {
+            <div class="alert alert-warning">Periode masih berjalan. Persetujuan dan pembayaran hanya dapat dilakukan setelah periode berakhir.</div>
+        }
+        else
+        {
+            <form asp-controller="PayrollPayments" asp-action="@(approval ? "Approve" : "Pay")" method="post" enctype="multipart/form-data" class="payroll-modal-form">
+                <input type="hidden" name="PayrollId" value="@p.Id" />
+                <input type="hidden" name="EmployeeId" value="@p.EmployeeId" />
+                <input type="hidden" name="Year" value="@p.Year" />
+                <input type="hidden" name="Month" value="@p.Month" />
+                @if (!approval)
+                {
+                    <fieldset>
+                        <legend>Metode pembayaran</legend>
+                        <div class="payroll-methods">
+                            <label><input type="radio" name="Method" value="transfer_bank" checked required /><span>Transfer Bank</span></label>
+                            <label><input type="radio" name="Method" value="tunai" required /><span>Tunai</span></label>
+                        </div>
+                    </fieldset>
+                    <div><label for="pay-date">Tanggal bayar</label>
+                        <input id="pay-date" type="date" name="PaymentDate" class="form-control"
+                               min="@minimum.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture)" max="@today.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture)"
+                               value="@today.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture)" required />
+                    </div>
+                    <div id="pay-bank-fields" class="payroll-bank-fields">
+                        <div><label for="bank-name">Bank tujuan</label>
+                            <input id="bank-name" name="BankName" class="form-control" placeholder="BCA" maxlength="60" required /></div>
+                        <div><label for="bank-last">4 digit terakhir rekening</label>
+                            <input id="bank-last" name="LastFour" pattern="[0-9]{4}" inputmode="numeric" maxlength="4" class="form-control" placeholder="1234" required /></div>
+                        <p>Nomor rekening lengkap tidak disimpan.</p>
+                    </div>
+                    <div>
+                        <label for="payment-proof">Bukti pembayaran (opsional)</label>
+                        <div class="payroll-file">
+                            <input id="payment-proof" type="file" name="Proof" class="form-control" accept=".jpg,.jpeg,.png,.pdf" />
+                            <small>JPG, PNG, atau PDF · Maksimal 5 MB</small>
+                        </div>
+                    </div>
+                }
+                @if (current && development)
+                {
+                    <div class="payroll-simulation">
+                        <strong>Periode berjalan — Development</strong>
+                        <label class="payroll-confirm"><input type="checkbox" name="SimulateCurrentPeriod" value="true" required />
+                            <span>Saya mengonfirmasi bahwa ini hanya simulasi pada database lokal.</span></label>
+                    </div>
+                }
+                <label class="payroll-confirm"><input type="checkbox" name="Confirm" value="true" required />
+                    <span>@(approval ? "Saya sudah memeriksa seluruh pekerjaan, absensi, dan hasil perhitungan." : "Saya mengonfirmasi pembayaran penuh telah dilakukan (atau merupakan simulasi lokal).")</span></label>
+                <button type="submit" class="payroll-primary payroll-modal-button">@(approval ? "Setujui Payroll" : "Tandai Sudah Dibayar")</button>
+            </form>
+        }
+        <a href="@returnUrl" class="payroll-outline payroll-modal-button">Batal</a>
+    </div>
+</dialog>
+<script>
+(() => {
+    const dialog = document.getElementById("payroll-operation");
+    const cancel = dialog.querySelector(".payroll-modal-close");
+    if (typeof dialog.showModal === "function") {
+        dialog.removeAttribute("open");
+        dialog.showModal();
+        dialog.addEventListener("cancel", event => {
+            event.preventDefault();
+            window.location.assign(cancel.href);
+        });
+    }
+    const bank = document.getElementById("pay-bank-fields");
+    if (bank) {
+        function refresh() {
+            const transfer = dialog.querySelector('input[name="Method"]:checked')?.value === "transfer_bank";
+            bank.hidden = !transfer;
+            bank.querySelectorAll("input").forEach(input => { input.disabled = !transfer; input.required = transfer; });
+        }
+        dialog.querySelectorAll('input[name="Method"]').forEach(x => x.addEventListener("change",refresh));
+        refresh();
+    }
+})();
+</script>

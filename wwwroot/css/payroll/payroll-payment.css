@@ -1,0 +1,41 @@
+.payroll-act .payroll-secondary-action { display:block; font-size:11px; margin-top:5px; color:#61728b; font-weight:550; }
+.payroll-operation-dialog { border:0; border-radius:20px; padding:0; width:min(480px,calc(100vw - 24px)); max-width:480px; max-height:calc(100dvh - 32px); margin:auto; color:#19232c; background:#fff; overflow-y:auto; box-shadow:0 16px 48px rgba(18,28,45,.24); }
+.payroll-operation-dialog::backdrop { background:rgba(31,41,55,.50); }
+.payroll-operation-dialog[open]:not(:modal) { position:fixed; inset:0; z-index:1050; box-shadow:0 0 0 100vmax rgba(31,41,55,.50); }
+.payroll-operation-content { padding:26px 28px; display:grid; gap:14px; }
+.payroll-operation-header { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.payroll-operation-header h2 { font-size:21px; font-weight:750; line-height:1.25; margin:0; }
+.payroll-operation-header p { color:#4e5b70; font-size:13px; margin:4px 0 0; }
+.payroll-modal-close { color:#475569; border-radius:9px; height:30px; width:32px; display:grid; place-items:center; background:#f2f5f9; font-size:20px; text-decoration:none; flex-shrink:0; }
+.payroll-modal-summary { background:#f2f5f9; border-radius:12px; padding:14px 16px; display:grid; gap:8px; font-size:13px; }
+.payroll-modal-summary > div { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+.payroll-modal-summary span { color:#49566b; }
+.payroll-modal-summary strong { text-align:right; color:#19232c; font-weight:650; white-space:nowrap; }
+.payroll-modal-summary .payroll-modal-total { border-top:1px solid #dce2e9; padding-top:9px; margin-top:2px; }
+.payroll-modal-total strong { color:#0755d9; font-weight:750; font-size:18px; }
+.payroll-modal-form { display:grid; gap:13px; margin:0; }
+.payroll-modal-form label:not(.payroll-confirm),.payroll-modal-form legend { display:block; font-size:13px; font-weight:600; color:#384457; margin:0 0 5px; }
+.payroll-modal-form fieldset { padding:0; margin:0; border:0; min-width:0; }
+.payroll-modal-form .form-control { min-height:43px; border:1px solid #dce2e9; border-radius:10px; font-size:13px; }
+.payroll-methods { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.payroll-methods label { position:relative; cursor:pointer; }
+.payroll-methods input { position:absolute; width:1px; height:1px; opacity:0; }
+.payroll-methods span { display:flex; align-items:center; border:1px solid #dce2e9; border-radius:10px; padding:12px 14px; min-height:43px; color:#19232c; }
+.payroll-methods input:checked+span { background:#edf3ff; border-color:#0755d9; color:#0755d9; }
+.payroll-methods input:focus-visible+span { outline:2px solid #0755d9; outline-offset:2px; }
+.payroll-bank-fields:not([hidden]) { display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; }
+.payroll-bank-fields p { color:#64748b; margin:0; font-size:12px; grid-column:1/-1; }
+.payroll-file { border:1px dashed #a7b8cd; border-radius:10px; padding:9px 10px; background:#f8faff; }
+.payroll-file input { width:100%; border:0!important; background:transparent; }
+.payroll-file small { display:block; color:#64748b; font-size:11px; }
+.payroll-confirm { display:flex; gap:9px; font-size:13px; line-height:1.45; color:#384457; align-items:flex-start; }
+.payroll-confirm input { margin-top:3px; accent-color:#0755d9; flex:0 0 auto; width:15px; height:15px; }
+.payroll-simulation { border-radius:10px; background:#fff4da; padding:10px 12px; color:#82520a; }
+.payroll-simulation strong { font-size:12px; display:block; margin-bottom:6px; }
+.payroll-modal-button { width:100%; }
+@media(max-width:480px){.payroll-operation-content{padding:20px 18px}.payroll-bank-fields:not([hidden]){grid-template-columns:1fr}}
+
+/* Modal color fix */
+.payroll-operation-dialog {
+    --payroll-blue: #0755d9;
+}

@@ -1,0 +1,143 @@
+/* Shared dashboard navigation. Desktop styles remain in _DashboardLayout. */
+.mkb-mobile-header,
+.mkb-sidebar-close,
+.mkb-sidebar-backdrop {
+    display: none;
+}
+
+@media (max-width: 991.98px) {
+    /* No-JS fallback: the existing menu stays usable as a vertical list. */
+    body.mkb-dashboard-shell > #mkb-dashboard-sidebar.mkb-sidebar {
+        box-sizing: border-box;
+        position: static;
+        width: 100%;
+        min-height: auto;
+        padding: 20px 16px;
+    }
+
+    body.mkb-dashboard-shell > #mkb-dashboard-sidebar.mkb-sidebar > nav {
+        display: flex;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: stretch;
+    }
+
+    body.mkb-dashboard-shell > #mkb-dashboard-main.mkb-main {
+        box-sizing: border-box;
+        margin-left: 0;
+        min-width: 0;
+        min-height: calc(100vh - 64px);
+        padding: 18px 14px;
+    }
+
+    body.mkb-dashboard-shell.mkb-sidebar-ready > .mkb-mobile-header {
+        box-sizing: border-box;
+        position: sticky;
+        top: 0;
+        z-index: 1020;
+        min-height: 64px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 16px;
+        background: #fff;
+        border-bottom: 1px solid #e6ebf2;
+    }
+
+    .mkb-mobile-menu-toggle,
+    .mkb-sidebar-close {
+        box-sizing: border-box;
+        width: 44px;
+        height: 44px;
+        flex: 0 0 44px;
+        padding: 0;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #e6ebf2;
+        border-radius: 10px;
+        background: #f4f7fb;
+        color: #0d52d6;
+        cursor: pointer;
+    }
+
+    .mkb-mobile-menu-toggle { display: inline-flex; }
+
+    .mkb-mobile-menu-toggle:focus-visible,
+    .mkb-sidebar-close:focus-visible {
+        outline: 2px solid #0d52d6;
+        outline-offset: 2px;
+    }
+
+    .mkb-mobile-brand { min-width: 0; line-height: 1.2; }
+    .mkb-mobile-brand strong {
+        display: block;
+        font-size: 16px;
+        color: #18252f;
+    }
+    .mkb-mobile-brand small {
+        display: block;
+        font-size: 12px;
+        color: #0d52d6;
+        margin-top: 3px;
+    }
+
+    body.mkb-dashboard-shell.mkb-sidebar-ready > #mkb-dashboard-sidebar.mkb-sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 1055;
+        width: min(300px, calc(100% - 40px));
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        max-height: 100%;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        transform: translateX(-100%);
+        visibility: hidden;
+        transition: transform 200ms ease, visibility 200ms;
+        box-shadow: 8px 0 32px rgba(15, 23, 42, .12);
+    }
+
+    body.mkb-dashboard-shell.mkb-sidebar-ready.mkb-sidebar-open {
+        overflow: hidden;
+    }
+
+    body.mkb-dashboard-shell.mkb-sidebar-ready.mkb-sidebar-open > #mkb-dashboard-sidebar.mkb-sidebar {
+        visibility: visible;
+        transform: translateX(0);
+        transition: transform 200ms ease, visibility 0ms;
+    }
+
+    body.mkb-dashboard-shell.mkb-sidebar-ready > #mkb-dashboard-sidebar > .mkb-sidebar-close {
+        display: inline-flex;
+        position: absolute;
+        top: 16px;
+        right: 12px;
+    }
+
+    body.mkb-dashboard-shell.mkb-sidebar-ready > #mkb-dashboard-sidebar > .mkb-sidebar-brand {
+        padding-right: 44px !important; /* Bootstrap px-1 is important. */
+    }
+
+    body.mkb-dashboard-shell.mkb-sidebar-ready > #mkb-dashboard-sidebar > nav {
+        flex: 0 0 auto;
+    }
+
+    body.mkb-dashboard-shell.mkb-sidebar-ready > #mkb-dashboard-sidebar > .user-card {
+        flex: 0 0 auto;
+    }
+
+    body.mkb-dashboard-shell.mkb-sidebar-ready.mkb-sidebar-open > .mkb-sidebar-backdrop:not([hidden]) {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1050;
+        background: rgba(15, 23, 42, .50);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        body.mkb-dashboard-shell.mkb-sidebar-ready > #mkb-dashboard-sidebar.mkb-sidebar {
+            transition: none;
+        }
+    }
+}

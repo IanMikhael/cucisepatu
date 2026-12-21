@@ -484,3 +484,6 @@ $RECYCLE.BIN/
 # Uploaded order photos
 wwwroot/uploads/*
 !wwwroot/uploads/.gitkeep
+
+# Private payroll payment proofs
+/App_Data/payroll-proofs/

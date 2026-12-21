@@ -1,0 +1,19 @@
+.payroll-grid { display:grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap:16px; align-items:start; }
+.payroll-page h2 { font-size:17px; font-weight:700; margin:0 0 16px; }
+.payroll-filter { align-items:flex-end; }
+.payroll-filter input { max-width:120px; }
+.payroll-list { min-width:770px; }
+.payroll-pending { color:#965b14; background:#fff3dd; }
+.payroll-dl { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; margin:0; font-size:14px; }
+.payroll-dl dt { color:#526176; font-weight:500; }
+.payroll-dl dd { margin:0; font-weight:600; text-align:right; overflow-wrap:anywhere; }
+.payroll-form { display:grid; gap:14px; }
+.payroll-form .form-label { color:#334155; font-size:14px; font-weight:600; }
+.payroll-form .form-control { border-color:#dce3eb; border-radius:10px; }
+.payroll-compact { font-size:14px; }
+.payroll-totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-top:16px; }
+.payroll-totals > div { padding:16px; background:#f2f5fa; border-radius:12px; overflow-wrap:anywhere; }
+.payroll-totals span { display:block; font-size:13px; color:#526176; }
+.payroll-totals strong { display:block; font-size:clamp(19px,2vw,26px); margin-top:6px; }
+.payroll-totals .payroll-net { background:#e5f5ed; color:#047857; }
+@media(max-width:1000px) { .payroll-grid,.payroll-totals { grid-template-columns:1fr; } }

@@ -1,0 +1,19 @@
+.attendance-filters { align-items: flex-end; gap: 12px; }
+.attendance-filters div { min-width: 130px; }
+.attendance-filters label { display: block; color: #475569; font-size: 13px; }
+.attendance-filters input { max-width: 135px; }
+.attendance-filters .btn { min-height: 42px; }
+.attendance-table-title { display: flex; justify-content: space-between; align-items: center; margin: 0 0 12px; }
+.attendance-table-title h2 { font-size: 18px; font-weight: 700; margin: 0; }
+.attendance-table-title span { color: #64748b; font-size: 13px; }
+.attendance-table { min-width: 1000px; }
+.attendance-table td:not(:first-child):not(:nth-last-child(-n+2)),
+.attendance-table th:not(:first-child):not(:nth-last-child(-n+2)) { text-align: center; }
+.attendance-table th { white-space: nowrap; }
+.attendance-pending { background: #fff3dd; color: #965b14; }
+.attendance-scheduled { max-width: 220px; }
+.attendance-check { background: #f2f5fa; border-radius: 12px; padding: 16px; display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+.attendance-check span { font-size: 13px; color: #526176; display: block; }
+.attendance-check strong { font-size: 23px; }
+.attendance-check p { grid-column: 1 / -1; font-size: 13px; }
+@media (max-width: 760px) { .attendance-filters div { flex: 1 1 130px; } .attendance-filters input, .attendance-filters select { width: 100%; max-width: none; } }

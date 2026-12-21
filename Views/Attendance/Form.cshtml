@@ -1,0 +1,104 @@
+@model MyKicksBuddy.Models.Payroll.AttendanceForm
+@using MyKicksBuddy.Models.Payroll
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Rekap Absensi";
+    var employee = (AttendanceRow)ViewBag.Employee;
+    var locked = employee.IsLocked;
+    var maxDays = AttendancePeriod.AvailableDays(Model.Year, Model.Month, employee.HireDate);
+}
+<link rel="stylesheet" href="~/css/payroll/employees.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/payroll/attendance.css" asp-append-version="true" />
+<div class="employee-page attendance-page">
+    <a asp-action="Index" asp-route-year="@Model.Year" asp-route-month="@Model.Month" class="employee-back">← Kembali ke Absensi Karyawan</a>
+    <div class="employee-header">
+        <div><h1>Rekap Absensi</h1><p>@employee.FullName · @employee.EmployeeCode · @AttendancePeriod.Label(Model.Year, Model.Month)</p></div>
+    </div>
+    @if (locked)
+    {
+        <div class="alert alert-warning">Rekap terkunci karena telah digunakan dalam penggajian.</div>
+    }
+    else if (!employee.IsActive)
+    {
+        <div class="alert alert-warning">Karyawan saat ini nonaktif. Isi hanya untuk periode kerja yang memang berlaku.</div>
+    }
+    <form asp-action="Save" method="post" class="employee-form" id="attendance-form">
+        <input asp-for="EmployeeId" type="hidden" />
+        <input asp-for="Year" type="hidden" />
+        <input asp-for="Month" type="hidden" />
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+        <section class="mkb-card">
+            <h2>Hari kerja periode</h2>
+            <label asp-for="ScheduledDays" class="form-label"></label>
+            <input asp-for="ScheduledDays" type="number" min="1" max="@maxDays" step="1" class="form-control attendance-scheduled" required readonly="@locked" />
+            <span asp-validation-for="ScheduledDays" class="text-danger small"></span>
+            <p class="employee-note mb-0">Masukkan hari kerja sesuai jadwal karyawan, tidak termasuk hari libur yang memang bukan jadwal kerja.</p>
+        </section>
+        <section class="mkb-card">
+            <h2>Rincian kehadiran</h2>
+            <div class="employee-form-grid">
+                <div>
+                    <label asp-for="PresentDays" class="form-label"></label>
+                    <input asp-for="PresentDays" type="number" min="0" max="31" step="1" class="form-control attendance-day" required readonly="@locked" />
+                    <span asp-validation-for="PresentDays" class="text-danger small"></span>
+                </div><div>
+                    <label asp-for="PaidSickDays" class="form-label"></label>
+                    <input asp-for="PaidSickDays" type="number" min="0" max="31" step="1" class="form-control attendance-day" required readonly="@locked" />
+                    <span asp-validation-for="PaidSickDays" class="text-danger small"></span>
+                </div><div>
+                    <label asp-for="PaidPermissionDays" class="form-label"></label>
+                    <input asp-for="PaidPermissionDays" type="number" min="0" max="31" step="1" class="form-control attendance-day" required readonly="@locked" />
+                    <span asp-validation-for="PaidPermissionDays" class="text-danger small"></span>
+                </div><div>
+                    <label asp-for="PaidLeaveDays" class="form-label"></label>
+                    <input asp-for="PaidLeaveDays" type="number" min="0" max="31" step="1" class="form-control attendance-day" required readonly="@locked" />
+                    <span asp-validation-for="PaidLeaveDays" class="text-danger small"></span>
+                </div><div>
+                    <label asp-for="UnpaidPermissionDays" class="form-label"></label>
+                    <input asp-for="UnpaidPermissionDays" type="number" min="0" max="31" step="1" class="form-control attendance-day" required readonly="@locked" />
+                    <span asp-validation-for="UnpaidPermissionDays" class="text-danger small"></span>
+                </div><div>
+                    <label asp-for="UnpaidAbsenceDays" class="form-label"></label>
+                    <input asp-for="UnpaidAbsenceDays" type="number" min="0" max="31" step="1" class="form-control attendance-day" required readonly="@locked" />
+                    <span asp-validation-for="UnpaidAbsenceDays" class="text-danger small"></span>
+                </div>
+            </div>
+            <div class="attendance-check mt-3" aria-live="polite">
+                <div><span>Total hari tercatat</span><strong id="attendance-total">—</strong></div>
+                <div><span>Hari tidak dibayar</span><strong id="attendance-unpaid">—</strong></div>
+                <p id="attendance-message" class="mb-0"></p>
+            </div>
+            <p class="employee-note mb-0">Sakit, izin dibayar, dan cuti dibayar dipisahkan dari alfa dan izin tidak dibayar. Klasifikasikan sesuai hak karyawan dan kebijakan yang berlaku.</p>
+        </section>
+        <section class="mkb-card">
+            <label asp-for="Notes" class="form-label"></label>
+            <textarea asp-for="Notes" rows="3" maxlength="500" class="form-control" readonly="@locked"></textarea>
+            <span asp-validation-for="Notes" class="text-danger small"></span>
+        </section>
+        <div class="employee-form-actions">
+            <a asp-action="Index" asp-route-year="@Model.Year" asp-route-month="@Model.Month" class="btn btn-outline-secondary">Kembali</a>
+            @if (!locked) { <button class="btn btn-primary-mkb" type="submit">Simpan Absensi</button> }
+        </div>
+    </form>
+</div>
+<script>
+    (() => {
+        const form = document.getElementById('attendance-form');
+        const days = [...form.querySelectorAll('.attendance-day')];
+        const schedule = form.querySelector('.attendance-scheduled');
+        const value = input => input.value.trim() === '' ? null : Number(input.value);
+        function update() {
+            const numbers = days.map(value);
+            const total = numbers.reduce((a, b) => a + (b ?? 0), 0);
+            const unpaid = (value(document.getElementById('UnpaidPermissionDays')) ?? 0) + (value(document.getElementById('UnpaidAbsenceDays')) ?? 0);
+            document.getElementById('attendance-total').textContent = total + ' / ' + (schedule.value || '—');
+            document.getElementById('attendance-unpaid').textContent = unpaid;
+            const msg = document.getElementById('attendance-message');
+            const valid = value(schedule) !== null && value(schedule) > 0 && numbers.every(n => n !== null && Number.isInteger(n) && n >= 0) && total === value(schedule);
+            msg.textContent = valid ? 'Jumlah hari sesuai.' : 'Jumlah semua kategori harus sama dengan hari kerja terjadwal.';
+            msg.className = valid ? 'mb-0 text-success' : 'mb-0 text-muted';
+        }
+        form.addEventListener('input', update);
+        update();
+    })();
+</script>
