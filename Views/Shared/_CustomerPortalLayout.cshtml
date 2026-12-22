@@ -1,0 +1,88 @@
+@{
+    Layout = null;
+    var customerName = ViewData["PortalCustomerName"] as string;
+    var isPortal = customerName is not null;
+    var isDetail = ViewData["PortalDetail"] is true;
+    var isHistory = ViewData["PortalHistory"] is true;
+    var receiptOrderId = ViewData["PortalReceiptOrderId"] is ulong id ? id : 0UL;
+    var isReceipt = receiptOrderId > 0;
+    var isInnerPage = isDetail || isHistory || isReceipt;
+    var backController = isPortal ? "Customer" : "Tracking";
+    var initials = string.IsNullOrWhiteSpace(customerName) ? "P" :
+        string.Concat(customerName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => x[0])).ToUpperInvariant();
+}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@ViewData["Title"] - MyKicksBuddy</title>
+    <link rel="stylesheet" href="~/css/customer-portal.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="@(isDetail ? "cp-portal cp-detail-page" : isHistory ? "cp-portal cp-history-page" : isReceipt ? "cp-portal cp-receipt-page" : isPortal ? "cp-portal" : "cp-public")">
+<header class="cp-header">
+    <div class="cp-header-inner">
+        @if (isDetail)
+        {
+            <div class="td-mobile-heading cp-mobile">
+                <a class="td-mobile-back" asp-controller="@backController" asp-action="Index" aria-label="@(isPortal ? "Kembali ke Beranda" : "Kembali ke Pencarian")">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+                </a>
+                <span>Detail Pesanan</span>
+            </div>
+        }
+        @if (isHistory)
+        {
+            <div class="ch-mobile-heading cp-mobile">
+                <a class="ch-mobile-back" asp-route="CustomerPortalHome" aria-label="Kembali ke Beranda">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+                </a>
+                <h1>Riwayat Pesanan</h1>
+            </div>
+        }
+        @if (isReceipt)
+        {
+            <div class="cr-mobile-heading cp-mobile">
+                <a class="cr-mobile-back" asp-route="CustomerPortalOrder" asp-route-id="@receiptOrderId" aria-label="Kembali ke Status Pesanan">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+                </a>
+                <span>Resi Pesanan</span>
+            </div>
+        }
+        <a class="cp-brand @(isInnerPage ? "cp-desktop" : "")" href="@Url.Action("Index", isPortal ? "Customer" : "Tracking")">
+            <span class="cp-brand-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3l4 5 5 1.5 4 .5a3 3 0 0 1 2 3v2H3zM3 14h17"/></svg>
+            </span>
+            <span>mykicksbuddy</span>
+        </a>
+        @if (isPortal || isDetail)
+        {
+            <nav class="cp-header-nav @(isInnerPage ? "cp-desktop" : "")" aria-label="Navigasi pelanggan">
+                @if (isPortal)
+                {
+                    <a class="cp-desktop" asp-controller="Customer" asp-action="Index" aria-current="@(isInnerPage ? null : "page")">Beranda</a>
+                    <a class="cp-desktop" asp-route="CustomerPortalHistory" aria-current="@(isHistory ? "page" : null)">Riwayat Pesanan</a>
+                    <span class="cp-profile cp-desktop"><span class="cp-avatar">@initials</span>@customerName</span>
+                }
+                <form asp-controller="Tracking" asp-action="Logout" asp-antiforgery="true" method="post">
+                    <button class="cp-logout" type="submit">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5v16h5M9 12h12m-4-4 4 4-4 4"/></svg> Keluar
+                    </button>
+                </form>
+            </nav>
+        }
+        else
+        {
+            <span class="cp-location cp-desktop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-2-5H6zM5 9v11h14V9M10 20v-6h4v6"/></svg> Sleman, Yogyakarta</span>
+        }
+    </div>
+</header>
+<main>@RenderBody()</main>
+@if (!isPortal && !isDetail)
+{
+    <footer class="cp-public-footer">Toko MyKicksBuddy · Sleman, Yogyakarta</footer>
+}
+</body>
+</html>

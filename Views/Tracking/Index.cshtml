@@ -1,98 +1,45 @@
-﻿@model MyKicksBuddy.Models.Tracking.TrackingSearchModel
-
+@model MyKicksBuddy.Models.Tracking.TrackingSearchModel
 @{
-    Layout = "_TrackingLayout";
-    ViewData["Title"] = "Lacak Pesanan";
+    Layout = "~/Views/Shared/_CustomerPortalLayout.cshtml";
+    ViewData["Title"] = "Cek Status Pesanan";
 }
-
-@section Styles {
-    <link rel="stylesheet"
-          href="~/css/tracking/tracking-search.css"
-          asp-append-version="true" />
-}
-
-<div class="search-container">
-
-    <div class="search-intro">
-        <h1>Lacak Pesananmu</h1>
-
-        <p>
-            Pantau status perawatan sepatumu menggunakan
-            nomor resi dan nomor HP.
-        </p>
-    </div>
-
-    <section class="tracking-card">
-
-        <div asp-validation-summary="ModelOnly"
-             class="validation-message"
-             role="alert">
+<div class="cp-search">
+    <section class="cp-intro">
+        <span class="cp-intro-tag cp-desktop">Cuci &amp; Perawatan Sepatu</span>
+        <div class="cp-mobile-hero-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 2l3 2 3-2 3 2 3-2 4 2v18l-4-2-3 2-3-2-3 2-3-2zM8 8h8m-8 4h8m-8 4h4"/></svg>
         </div>
-
-        <form asp-controller="Tracking"
-              asp-action="Detail"
-              asp-antiforgery="true"
-              method="post">
-
-            <div class="search-form-group">
-
-                <label asp-for="OrderCode">
-                    Nomor Resi
-                </label>
-
-                <input asp-for="OrderCode"
-                       class="tracking-input"
-                       placeholder="Contoh: MKB-261218100000"
-                       maxlength="30"
-                       autocomplete="off"
-                       required />
-
-                <span asp-validation-for="OrderCode"
-                      class="field-error">
-                </span>
-
-                <small>
-                    Lihat nomor resi pada bukti transaksi.
-                </small>
-
-            </div>
-
-            <div class="search-form-group">
-
-                <label asp-for="Phone">
-                    Nomor HP
-                </label>
-
-                <input asp-for="Phone"
-                       type="tel"
-                       class="tracking-input"
-                       placeholder="Masukkan nomor HP"
-                       maxlength="20"
-                       autocomplete="tel"
-                       required />
-
-                <span asp-validation-for="Phone"
-                      class="field-error">
-                </span>
-
-                <small>
-                    Gunakan nomor yang terdaftar saat transaksi.
-                </small>
-
-            </div>
-
-            <button type="submit"
-                    class="tracking-button">
-                Lihat Detail Pesanan
-            </button>
-
-        </form>
-
+        <h1>Pantau sepatumu cukup pakai nomor resi.</h1>
+        <p class="cp-desktop">Masukkan nomor resi dari kasir dan nomor HP yang terdaftar di toko untuk melihat status pesanan.</p>
+        <ul class="cp-intro-hints cp-desktop">
+            <li><span class="cp-soft-icon" aria-hidden="true">▤</span>Nomor resi tertera di struk dari kasir</li>
+            <li><span class="cp-soft-icon" aria-hidden="true">▯</span>Nomor HP didaftarkan kasir saat transaksi pertama</li>
+            <li><span class="cp-soft-icon" aria-hidden="true">◷</span>Status diperbarui kasir: Diterima → Dicuci → Siap Diambil → Selesai</li>
+        </ul>
     </section>
-
-    <p class="privacy-note">
-        Data pesanan hanya ditampilkan jika nomor resi
-        dan nomor HP sesuai.
-    </p>
-
+    <section class="cp-login">
+        <h2>Cek Status Pesanan</h2>
+        <p class="cp-mobile">Masukkan nomor resi dari kasir dan nomor HP yang terdaftar di toko.</p>
+        <div asp-validation-summary="ModelOnly" class="cp-error" role="alert"></div>
+        <form asp-controller="Tracking" asp-action="Detail" asp-antiforgery="true" method="post">
+            <div class="cp-field">
+                <label asp-for="OrderCode">Nomor Resi</label>
+                <div class="cp-input-wrap">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 2l3 2 3-2 3 2 3-2 4 2v18l-4-2-3 2-3-2-3 2-3-2zM8 8h8m-8 4h8m-8 4h4"/></svg>
+                    <input asp-for="OrderCode" placeholder="MKB-260101" maxlength="30" autocomplete="off" required />
+                </div>
+                <span asp-validation-for="OrderCode" class="cp-field-error"></span>
+            </div>
+            <div class="cp-field">
+                <label asp-for="Phone">Nomor HP</label>
+                <div class="cp-input-wrap">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg>
+                    <input asp-for="Phone" type="tel" placeholder="081234567890" maxlength="20" autocomplete="tel" required />
+                </div>
+                <span asp-validation-for="Phone" class="cp-field-error"></span>
+            </div>
+            <button class="cp-button cp-full" type="submit">@(ViewData.ModelState.ErrorCount > 0 ? "Coba Lagi" : "Cek Pesanan")</button>
+        </form>
+        <div class="cp-info"><span aria-hidden="true">ⓘ</span><p>Pelanggan tidak perlu mendaftar sendiri; akun dibuat kasir di toko.</p></div>
+    </section>
 </div>

@@ -1,0 +1,90 @@
+@model MyKicksBuddy.Models.Tracking.CustomerHomeViewModel
+@using MyKicksBuddy.Services
+@{
+    Layout = "~/Views/Shared/_CustomerPortalLayout.cshtml";
+    ViewData["Title"] = "Beranda Pelanggan";
+}
+<div class="cp-home">
+    <section class="cp-greeting">
+        <div class="cp-mobile cp-hello">HALO,</div>
+        <h1><span class="cp-desktop">Halo, </span>@Model.FullName</h1>
+        <p>@Model.Phone · Pelanggan terdaftar</p>
+    </section>
+    <section aria-label="Pesanan aktif">
+        <h2 class="cp-mobile cp-section-title">Pesanan Aktif</h2>
+        @if (Model.ActiveOrders.Count == 0)
+        {
+            <div class="cp-card cp-empty">Belum ada pesanan aktif.</div>
+        }
+        @foreach (var order in Model.ActiveOrders)
+        {
+            var steps = CustomerHomePresentation.Timeline(order);
+            var estimate = CustomerHomePresentation.EstimatedReady(order);
+            var method = CustomerHomePresentation.PaymentMethod(order);
+            <article class="cp-card cp-order">
+                <div class="cp-order-top">
+                    <span class="cp-shoe cp-desktop" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6h3l4 5 5 1.5 4 .5a3 3 0 0 1 2 3v2H3zM3 14h17"/></svg></span>
+                    <div class="cp-order-ident">
+                        <h3><span class="cp-desktop">Pesanan Aktif · </span>@order.OrderCode</h3>
+                        <p class="cp-desktop">@CustomerHomePresentation.Services(order) · @CustomerHomePresentation.Shoes(order)</p>
+                    </div>
+                    <div class="cp-badges">
+                        <span class="cp-badge">@CustomerHomePresentation.StatusLabel(order.Status)</span>
+                        <span class="cp-badge cp-desktop @(order.PaymentStatus == "lunas" ? "cp-green" : "cp-amber")">@CustomerHomePresentation.PaymentLabel(order)</span>
+                    </div>
+                </div>
+                <div class="cp-mobile cp-item-mobile">
+                    <span class="cp-shoe" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6h3l4 5 5 1.5 4 .5a3 3 0 0 1 2 3v2H3zM3 14h17"/></svg></span>
+                    <div><strong>@CustomerHomePresentation.Services(order)</strong><p>@CustomerHomePresentation.Shoes(order)</p></div>
+                </div>
+                <ol class="cp-timeline" aria-label="Tahapan pengerjaan">
+                    @foreach (var step in steps)
+                    {
+                        <li class="cp-step @step.State" aria-current="@(step.State == "current" ? "step" : null)">
+                            <div class="cp-step-dot" aria-hidden="true">@(step.State == "done" ? "✓" : "")</div>
+                            <strong>@step.Label</strong>
+                            <small>@(step.Time.HasValue ? CustomerHomePresentation.Timestamp(step.Time.Value) : step.State == "pending" ? "Belum" : "Waktu belum tercatat")</small>
+                        </li>
+                    }
+                </ol>
+                <div class="cp-order-bottom">
+                    <dl class="cp-order-info">
+                        <div><dt>Estimasi siap diambil</dt><dd>@(estimate.HasValue ? CustomerHomePresentation.Date(estimate.Value) : "Belum tersedia")</dd></div>
+                        <div><dt>Pembayaran</dt><dd class="@(order.PaymentStatus == "lunas" ? "cp-paid" : "")">@CustomerHomePresentation.PaymentLabel(order)@(string.IsNullOrEmpty(method) ? "" : " · " + method)</dd></div>
+                    </dl>
+                    <div class="cp-order-actions">
+                        <a class="cp-button cp-outline-button" asp-route="CustomerPortalReceipt" asp-route-id="@order.OrderId">Lihat Resi</a>
+                        <a class="cp-button" asp-route="CustomerPortalOrder" asp-route-id="@order.OrderId">Lihat Detail Pesanan</a>
+                    </div>
+                </div>
+            </article>
+        }
+        @if (Model.ActiveOrders.Count == 30)
+        {
+            <p class="cp-muted">Menampilkan hingga 30 pesanan aktif terbaru.</p>
+        }
+    </section>
+    <section id="riwayat" aria-label="Riwayat pesanan terbaru">
+        <div class="cp-history-heading">
+            <h2 class="cp-section-title">Riwayat Pesanan</h2>
+            <a asp-route="CustomerPortalHistory">Lihat Semua</a>
+        </div>
+        @if (Model.RecentOrders.Count == 0)
+        {
+            <div class="cp-card cp-empty">Belum ada pesanan selesai.</div>
+        }
+        else
+        {
+            <div class="cp-history">
+            @foreach (var order in Model.RecentOrders)
+            {
+                <a class="cp-history-card" asp-route="CustomerPortalOrder" asp-route-id="@order.OrderId">
+                    <div class="cp-history-head"><span class="cp-code cp-desktop">@order.OrderCode</span><span class="cp-badge cp-green">Selesai</span></div>
+                    <strong>@CustomerHomePresentation.Services(order)</strong>
+                    <small><span class="cp-mobile">@order.OrderCode · </span>@CustomerHomePresentation.Date(order.CreatedAt)<span class="cp-desktop"> · @CustomerHomePresentation.Money(order.Total)</span></small>
+                </a>
+            }
+            </div>
+        }
+    </section>
+</div>
