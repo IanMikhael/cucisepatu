@@ -3,6 +3,7 @@ using Dapper;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Identity;
 using MyKicksBuddy.Data;
 using MyKicksBuddy.Models;
 
@@ -53,11 +54,26 @@ public class AuthController : Controller
             return View();
         }
 
-        // Sementara mendukung plain text seed awal atau hash
-        if (user.PasswordHash != null && user.PasswordHash != password)
+        var verification = PasswordVerificationResult.Failed;
+        if (!string.IsNullOrWhiteSpace(user.PasswordHash))
+        {
+            try
+            {
+                verification = new PasswordHasher<UserModel>().VerifyHashedPassword(user, user.PasswordHash, password);
+            }
+            catch (FormatException) { }
+            catch (ArgumentException) { }
+        }
+        if (verification == PasswordVerificationResult.Failed)
         {
             ViewBag.Error = "Kata sandi salah.";
             return View();
+        }
+
+        if (verification == PasswordVerificationResult.SuccessRehashNeeded)
+        {
+            var hash = new PasswordHasher<UserModel>().HashPassword(user, password);
+            await conn.ExecuteAsync("UPDATE users SET password_hash = @Hash WHERE id = @Id", new { Hash = hash, user.Id });
         }
 
         var claims = new List<Claim>

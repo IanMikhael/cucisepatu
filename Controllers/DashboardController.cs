@@ -43,10 +43,11 @@ public class DashboardController : Controller
         ViewBag.InactiveServices = await conn.ExecuteScalarAsync<int>(
             "SELECT COUNT(*) FROM services WHERE is_active = 0");
 
+        ViewBag.RevenueDays = (await conn.QueryAsync<(DateTime Day, decimal Amount)>(@"SELECT DATE(created_at) AS Day, COALESCE(SUM(total),0) AS Amount FROM orders WHERE payment_status='lunas' AND created_at >= CURDATE() - INTERVAL 6 DAY GROUP BY DATE(created_at)")).ToList();
         var topServices = await conn.QueryAsync<(string Name, int TotalTrx)>(
             @"SELECT s.name AS Name, COUNT(oi.id) AS TotalTrx
               FROM services s
-              LEFT JOIN order_items oi ON oi.service_id = s.id
+              LEFT JOIN order_items oi ON oi.service_id = s.id AND oi.order_id IN (SELECT id FROM orders WHERE created_at >= CURDATE() - INTERVAL 6 DAY)
               GROUP BY s.id, s.name
               ORDER BY TotalTrx DESC
               LIMIT 3");
@@ -76,6 +77,33 @@ public class DashboardController : Controller
         await conn.ExecuteAsync(
             "UPDATE services SET is_active = IF(is_active = 1, 0, 1) WHERE id = @Id",
             new { Id = id });
+        return RedirectToAction("Services");
+    }
+
+    [Authorize(Roles = "admin")]
+    [HttpGet]
+    public async Task<IActionResult> ServiceForm(ulong? id)
+    {
+        if (id is null) return View(new ServiceModel());
+        using var conn = _db.CreateConnection();
+        var service = await conn.QuerySingleOrDefaultAsync<ServiceModel>(@"SELECT id AS Id,name AS Name,description AS Description,price AS Price,estimated_hours AS EstimatedHours,image_url AS ImageUrl,is_active AS IsActive FROM services WHERE id=@id",new { id });
+        return service is null ? NotFound() : View(service);
+    }
+
+    [Authorize(Roles = "admin")]
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ServiceForm(ServiceModel service)
+    {
+        if (string.IsNullOrWhiteSpace(service.Name) || service.Price < 0 || service.EstimatedHours < 1)
+        {
+            ModelState.AddModelError("", "Isi nama, harga, dan estimasi yang valid.");
+            return View(service);
+        }
+        using var conn = _db.CreateConnection();
+        if (service.Id == 0)
+            await conn.ExecuteAsync("INSERT INTO services(name,description,price,estimated_hours,is_active) VALUES(@Name,@Description,@Price,@EstimatedHours,@IsActive)",service);
+        else
+            await conn.ExecuteAsync("UPDATE services SET name=@Name,description=@Description,price=@Price,estimated_hours=@EstimatedHours,is_active=@IsActive WHERE id=@Id",service);
         return RedirectToAction("Services");
     }
 }

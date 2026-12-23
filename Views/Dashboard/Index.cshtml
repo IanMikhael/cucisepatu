@@ -5,17 +5,11 @@
     var todayRevenue = Convert.ToDecimal(ViewBag.TodayRevenue ?? 0);
     var todayRb = (int)Math.Round(todayRevenue / 1000m);
 
-    var chartData = new List<(string Label, int ValueRb, bool IsToday)>
-    {
-        (DateTime.Now.AddDays(-6).ToString("d MMM", new System.Globalization.CultureInfo("id-ID")), 410, false),
-        (DateTime.Now.AddDays(-5).ToString("d MMM", new System.Globalization.CultureInfo("id-ID")), 520, false),
-        (DateTime.Now.AddDays(-4).ToString("d MMM", new System.Globalization.CultureInfo("id-ID")), 380, false),
-        (DateTime.Now.AddDays(-3).ToString("d MMM", new System.Globalization.CultureInfo("id-ID")), 610, false),
-        (DateTime.Now.AddDays(-2).ToString("d MMM", new System.Globalization.CultureInfo("id-ID")), 730, false),
-        (DateTime.Now.AddDays(-1).ToString("d MMM", new System.Globalization.CultureInfo("id-ID")), 300, false),
-        (DateTime.Now.ToString("d MMM", new System.Globalization.CultureInfo("id-ID")), todayRb > 0 ? todayRb : 680, true)
-    };
-    var maxVal = chartData.Max(x => x.ValueRb);
+    var revenues = ViewBag.RevenueDays as List<(DateTime Day, decimal Amount)> ?? new();
+    var chartData = Enumerable.Range(0,7).Select(offset => {
+        var day = DateTime.Today.AddDays(offset - 6);
+        return (Label: day.ToString("d MMM", new System.Globalization.CultureInfo("id-ID")), ValueRb: (int)Math.Round(revenues.FirstOrDefault(x => x.Day.Date == day).Amount / 1000m), IsToday: offset == 6);
+    }).ToList();    var maxVal = chartData.Max(x => x.ValueRb);
     if (maxVal <= 0) maxVal = 1;
 }
 
@@ -115,7 +109,7 @@
             @DateTime.Now.ToString("dddd, d MMMM yyyy", new System.Globalization.CultureInfo("id-ID")) · ringkasan operasional toko
         </div>
     </div>
-    <a href="#" class="btn btn-primary-mkb" style="font-size: 14px; padding: 10px 20px;">Lihat Laporan</a>
+    <a href="/Reports" class="btn btn-primary-mkb" style="font-size: 14px; padding: 10px 20px;">Lihat Laporan</a>
 </div>
 
 <div class="row g-3 mb-4">
@@ -179,7 +173,7 @@
             <div class="chart-wrapper">
                 @foreach (var bar in chartData)
                 {
-                    var pct = Math.Max(14, (int)Math.Round((double)bar.ValueRb / maxVal * 100));
+                    var pct = bar.ValueRb == 0 ? 0 : Math.Max(5, (int)Math.Round((double)bar.ValueRb / maxVal * 100));
                     <div class="chart-col">
                         <span class="chart-val">@(bar.ValueRb)rb</span>
                         <div class="chart-bar @(bar.IsToday ? "today" : "")" style="height: @(pct)%;"></div>
@@ -223,3 +217,4 @@
         </div>
     </div>
 </div>
+

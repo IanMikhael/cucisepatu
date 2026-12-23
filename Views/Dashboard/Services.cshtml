@@ -5,13 +5,14 @@
     var aktif = Model.Count(x => x.IsActive);
     var nonaktif = Model.Count(x => !x.IsActive);
 }
+<link rel="stylesheet" href="~/css/owner-reference.css" asp-append-version="true" />
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
         <h3 class="fw-bold mb-1">Kelola Layanan</h3>
         <div class="text-muted small">Atur nama, deskripsi, harga, estimasi, dan status aktif layanan.</div>
     </div>
-    <button type="button" class="btn btn-primary-mkb">+ Tambah Layanan</button>
+    <a asp-action="ServiceForm" class="btn btn-primary-mkb">+ Tambah Layanan</a>
 </div>
 
 <div class="alert alert-warning py-2 px-3 small rounded-3 border-warning-subtle mb-3">
@@ -34,7 +35,7 @@
             @foreach (var s in Model)
             {
                 <tr>
-                    <td class="ps-4 fw-semibold">@s.Name</td>
+                    <td class="ps-4 fw-semibold"><span class="service-list-photo @(s.Name.Contains("Unyellowing", StringComparison.OrdinalIgnoreCase) ? "yellow" : s.Name.Contains("Repaint", StringComparison.OrdinalIgnoreCase) ? "paint" : s.Name.Contains("Fast", StringComparison.OrdinalIgnoreCase) ? "fast" : "deep")" aria-hidden="true"></span>@s.Name</td>
                     <td class="small text-secondary">@s.Description</td>
                     <td class="fw-medium">Rp @string.Format("{0:N0}", s.Price).Replace(",", ".")</td>
                     <td class="small">@s.EstimatedHours jam</td>
@@ -56,3 +57,4 @@
     </table>
 </div>
 <div class="text-muted small mt-2">@Model.Count layanan · @aktif aktif · @nonaktif nonaktif</div>
+
