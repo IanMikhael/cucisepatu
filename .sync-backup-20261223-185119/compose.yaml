@@ -1,0 +1,36 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: mykicksbuddy_db
+      MYSQL_USER: mykicksbuddy
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-mykicksbuddy_dev}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_dev_only}
+    ports:
+      - "127.0.0.1:3308:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./Database/schema.sql:/docker-entrypoint-initdb.d/010_schema.sql:ro
+      - ./Database/Migrations/001_payroll.sql:/docker-entrypoint-initdb.d/020_payroll.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__DefaultConnection: "Server=db;Port=3306;Database=mykicksbuddy_db;User ID=mykicksbuddy;Password=${MYSQL_PASSWORD:-mykicksbuddy_dev};"
+    ports:
+      - "127.0.0.1:8082:8080"
+
+volumes:
+  mysql_data:

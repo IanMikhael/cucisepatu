@@ -1,0 +1,17 @@
+@using MyKicksBuddy.Controllers
+@using System.Globalization
+@{
+ Layout="_DashboardLayout"; ViewData["Title"]="Laporan Transaksi";
+ var culture=CultureInfo.GetCultureInfo("id-ID");
+ var start=(DateTime)ViewBag.Start; var end=(DateTime)ViewBag.End;
+ var count=(int)ViewBag.Count; var revenue=(decimal)ViewBag.Revenue;
+ var services=(List<ReportsController.ReportRow>)ViewBag.Services;
+ var methods=(List<ReportsController.ReportRow>)ViewBag.Methods;
+ var cashiers=(List<ReportsController.ReportRow>)ViewBag.Cashiers;
+ string Rp(decimal value)=>"Rp "+value.ToString("N0",culture);
+}
+<link rel="stylesheet" href="~/css/owner-reference.css" asp-append-version="true" />
+<div class="owner-page"><header class="owner-head"><div><h1>Laporan Transaksi</h1><p>Jumlah transaksi dan pendapatan dipisahkan berdasarkan pesanan lunas.</p></div><div class="owner-actions"><button type="button" class="owner-outline" onclick="window.print()">Cetak / Simpan PDF</button><a asp-action="ExportCsv" asp-route-from="@start.ToString("yyyy-MM-dd")" asp-route-to="@end.ToString("yyyy-MM-dd")" class="owner-outline">Unduh CSV (Excel)</a></div></header>
+<form class="owner-filters" method="get"><label>Mulai <input type="date" name="from" value="@start.ToString("yyyy-MM-dd")"></label><label>Sampai <input type="date" name="to" value="@end.ToString("yyyy-MM-dd")"></label><button type="submit" class="owner-primary">Terapkan</button><a asp-action="Index" asp-route-period="daily">Harian</a><a asp-action="Index" asp-route-period="weekly">Mingguan</a><a asp-action="Index" asp-route-period="monthly">Bulanan</a></form>
+<div class="owner-kpis"><article><span>Jumlah Transaksi</span><strong>@count transaksi</strong><small>Pesanan lunas pada periode ini</small></article><article><span>Total Pendapatan</span><strong>@Rp(revenue)</strong><small>Hanya pesanan berstatus lunas</small></article><article><span>Rata-rata per Transaksi</span><strong>@Rp(count==0?0:revenue/count)</strong><small>Pendapatan ÷ jumlah transaksi</small></article><article><span>Belum Lunas</span><strong>@ViewBag.Unpaid pesanan</strong><small>@Rp((decimal)ViewBag.UnpaidAmount) · tidak dihitung</small></article></div>
+<div class="owner-two"><section><h2>Rekap per Layanan</h2>@await Html.PartialAsync("_ReportTable",services)</section><div><section><h2>Rekap per Metode Pembayaran</h2>@await Html.PartialAsync("_ReportTable",methods)</section><section><h2>Rekap per Kasir</h2>@await Html.PartialAsync("_ReportTable",cashiers)</section></div></div></div>

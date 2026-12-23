@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using MyKicksBuddy.Models;
+using Dapper;
+using MyKicksBuddy.Data;
 
 namespace MyKicksBuddy.Controllers;
 
@@ -16,6 +18,14 @@ public class HomeController : Controller
     public IActionResult Index()
     {
         return View();
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Services([FromServices] IDbConnectionFactory factory)
+    {
+        using var connection = factory.CreateConnection();
+        var services = await connection.QueryAsync("SELECT name, description, price, estimated_duration_days AS days FROM services WHERE is_active = 1 ORDER BY id");
+        return Json(services);
     }
 
     public IActionResult Privacy()

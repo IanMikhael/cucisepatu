@@ -1,0 +1,6 @@
+@model List<MyKicksBuddy.Controllers.ReportsController.ReportRow>
+@using System.Globalization
+<div class="owner-table-wrap"><table><thead><tr><th>Nama</th><th>Transaksi</th><th>Pendapatan</th></tr></thead><tbody>
+@foreach(var item in Model){<tr><td>@item.Name</td><td>@item.Transactions</td><td>Rp @item.Revenue.ToString("N0",CultureInfo.GetCultureInfo("id-ID"))</td></tr>}
+@if(Model.Count==0){<tr><td colspan="3">Belum ada transaksi lunas pada periode ini.</td></tr>}
+</tbody><tfoot><tr><th>Total</th><th>@Model.Sum(x=>x.Transactions)</th><th>Rp @Model.Sum(x=>x.Revenue).ToString("N0",CultureInfo.GetCultureInfo("id-ID"))</th></tr></tfoot></table></div>
