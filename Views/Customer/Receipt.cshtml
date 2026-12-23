@@ -1,0 +1,91 @@
+@model MyKicksBuddy.Models.Tracking.CustomerReceiptViewModel
+@using MyKicksBuddy.Services
+@{
+    Layout = "~/Views/Shared/_CustomerPortalLayout.cshtml";
+    ViewData["Title"] = "Resi Pesanan";
+    var order = Model.Detail;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/tracking/customer-receipt.css" asp-append-version="true" />
+}
+<div class="cr-page">
+    <a class="cr-back cp-desktop" asp-route="CustomerPortalOrder" asp-route-id="@order.OrderId">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+        Kembali ke Status Pesanan
+    </a>
+    <div class="cr-grid">
+        <article class="cp-card cr-paper" aria-label="Resi pesanan">
+            <header class="cr-brand">
+                <h1>MYKICKSBUDDY</h1>
+                <p>Cuci &amp; Perawatan Sepatu</p>
+                <p>Sleman, Yogyakarta</p>
+            </header>
+            @if (Model.IsDevelopment)
+            {
+                <p class="cr-simulation">SIMULASI / DEVELOPMENT — Dokumen pengujian</p>
+            }
+            <dl class="cr-rows cr-section">
+                <div><dt>No. Resi</dt><dd>@order.OrderCode</dd></div>
+                <div><dt>Tanggal</dt><dd>@order.CreatedAtLabel</dd></div>
+                <div><dt>Kasir</dt><dd>@(order.CashierName ?? "Belum tercatat")</dd></div>
+                <div><dt>Pelanggan</dt><dd>@(order.CustomerName ?? "Belum tercatat")</dd></div>
+                <div><dt>No. HP</dt><dd>@Model.CustomerPhone</dd></div>
+            </dl>
+            <section class="cr-section" aria-label="Rincian layanan">
+                @if (order.Items.Count == 0)
+                {
+                    <p class="cr-muted">Rincian layanan belum tersedia.</p>
+                }
+                @foreach (var item in order.Items)
+                {
+                    <div class="cr-item">
+                        <div>
+                            <strong>@item.ServiceName × @item.Quantity</strong>
+                            @if (!string.IsNullOrWhiteSpace(item.Description))
+                            {
+                                <small>@item.Description</small>
+                            }
+                            @if (item.Quantity > 1)
+                            {
+                                <small>@item.QuantityAndPrice</small>
+                            }
+                        </div>
+                        <strong>@item.SubtotalLabel</strong>
+                    </div>
+                }
+            </section>
+            <dl class="cr-rows cr-section">
+                <div class="cr-total"><dt>TOTAL</dt><dd>@order.TotalLabel</dd></div>
+                <div><dt>Metode</dt><dd>@order.PaymentMethodLabel</dd></div>
+                <div><dt>Status pembayaran</dt><dd><span class="cp-badge @(order.IsPaid ? "cp-green" : "cp-amber")">@order.PaymentLabel</span></dd></div>
+                <div><dt>Status pesanan</dt><dd>@order.StatusLabel</dd></div>
+                @if (order.PaymentDeadlineLabel is not null)
+                {
+                    <div><dt>Batas pembayaran</dt><dd>@order.PaymentDeadlineLabel</dd></div>
+                }
+                <div><dt>@order.PickupLabel</dt><dd>@order.PickupValue</dd></div>
+            </dl>
+            <div class="cr-note">
+                <p>@CustomerReceiptPresentation.PaymentNotice(Model)</p>
+                @if (!order.IsCancelled && !order.IsCompleted)
+                {
+                    <p>Tunjukkan resi saat mengambil sepatu di toko. Estimasi dapat berubah.</p>
+                }
+            </div>
+        </article>
+        <aside class="cr-actions" aria-label="Aksi resi">
+            <div class="cp-desktop">
+                <h2>Simpan atau tunjukkan resi</h2>
+                <p>Unduh resi pesanan dalam format PDF untuk disimpan di perangkatmu.</p>
+            </div>
+            <a class="cp-button cp-outline-button cp-full" asp-route="CustomerPortalReceiptPdf" asp-route-id="@order.OrderId">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5"/></svg>
+                Unduh Resi (PDF)
+            </a>
+            <a class="cp-button cp-full" asp-route="CustomerPortalHome">Kembali ke Beranda</a>
+            <form class="cp-mobile" asp-controller="Tracking" asp-action="Logout" asp-antiforgery="true" method="post">
+                <button type="submit" class="cp-button cp-outline-button cp-full">Keluar</button>
+            </form>
+        </aside>
+    </div>
+</div>

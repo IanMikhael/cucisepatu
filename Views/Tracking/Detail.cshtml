@@ -1,46 +1,125 @@
-﻿@model MyKicksBuddy.Models.Tracking.TrackingDetailViewModel
-
+@model MyKicksBuddy.Models.Tracking.TrackingDetailViewModel
 @{
-    Layout = "_TrackingLayout";
+    Layout = "~/Views/Shared/_CustomerPortalLayout.cshtml";
     ViewData["Title"] = "Detail Pesanan";
+    ViewData["PortalDetail"] = true;
+    var isPortal = ViewData["ReturnToCustomerHome"] is true;
+    if (isPortal)
+    {
+        ViewData["PortalCustomerName"] = Model.CustomerName ?? "Pelanggan";
+    }
+    var backController = isPortal ? "Customer" : "Tracking";
+    var backLabel = isPortal ? "Kembali ke Beranda" : "Kembali ke Pencarian";
+    var statusClass = Model.StatusBadgeClass == "badge-success" ? "cp-green" :
+        Model.StatusBadgeClass == "badge-warning" ? "cp-amber" : "";
+    var paymentClass = Model.IsPaid ? "cp-green" : "cp-amber";
 }
-
 @section Styles {
-    <link rel="stylesheet"
-          href="~/css/tracking/tracking-detail.css"
-          asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/tracking/customer-detail.css" asp-append-version="true" />
 }
 
-<div class="detail-container">
-
-    <a asp-controller="Tracking"
-       asp-action="Index"
-       class="back-link">
-        &larr; Kembali ke Pencarian
+<div class="td-detail">
+    <a class="td-back cp-desktop" asp-controller="@backController" asp-action="Index">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+        @backLabel
     </a>
 
-    <div class="detail-heading">
-        <h1>Detail Pesanan</h1>
-        <p>Pantau perkembangan pengerjaan pesananmu.</p>
+    <section class="td-summary" aria-label="Ringkasan pesanan">
+        <div class="td-summary-heading">
+            <h1>@Model.OrderCode</h1>
+            <p>
+                Dibuat @Model.CreatedAtLabel
+                @if (!string.IsNullOrWhiteSpace(Model.CashierName))
+                {
+                    <text> · Kasir: @Model.CashierName</text>
+                }
+            </p>
+        </div>
+        <div class="td-summary-badges">
+            <span class="cp-badge @statusClass">Status: @Model.StatusLabel</span>
+            <span class="cp-badge @paymentClass">Pembayaran: @Model.PaymentLabel</span>
+        </div>
+    </section>
+
+    <section class="cp-card td-card td-progress" aria-labelledby="td-progress-title">
+        <h2 id="td-progress-title">Perkembangan Pesanan</h2>
+        <ol class="td-timeline">
+            @foreach (var step in Model.Timeline)
+            {
+                <li class="td-step @step.StateCssClass" aria-current="@(step.IsCurrent ? "step" : null)">
+                    <span class="td-step-dot" aria-hidden="true">@step.Marker</span>
+                    <div class="td-step-text">
+                        <strong>@step.Label</strong>
+                        <span>@step.TimestampText</span>
+                    </div>
+                </li>
+            }
+        </ol>
+        @if (Model.IsCancelled)
+        {
+            <div class="td-warning">Pesanan ini telah dibatalkan.</div>
+        }
+    </section>
+
+    <div class="td-information">
+        <section class="cp-card td-card td-services" aria-labelledby="td-services-title">
+            <h2 id="td-services-title">Rincian Layanan</h2>
+            @if (Model.Items.Count == 0)
+            {
+                <p class="td-muted">Detail layanan belum tersedia.</p>
+            }
+            @foreach (var item in Model.Items)
+            {
+                <div class="td-service">
+                    <div class="td-service-line">
+                        <span>@item.ServiceName × @item.Quantity</span>
+                        <strong>@item.SubtotalLabel</strong>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(item.Description))
+                    {
+                        <p>Keterangan sepatu: @item.Description</p>
+                    }
+                    @if (item.Quantity > 1)
+                    {
+                        <small>@item.QuantityAndPrice</small>
+                    }
+                </div>
+            }
+            <div class="td-total">
+                <span>Total</span>
+                <strong>@Model.TotalLabel</strong>
+            </div>
+        </section>
+        <section class="cp-card td-card td-payment" aria-labelledby="td-payment-title">
+            <h2 id="td-payment-title">Pembayaran &amp; Pengambilan</h2>
+            <dl class="td-payment-list">
+                <div><dt>Metode pembayaran</dt><dd>@Model.PaymentMethodLabel</dd></div>
+                <div><dt>Status pembayaran</dt><dd class="@(Model.IsPaid ? "cp-paid" : "td-unpaid")">@Model.PaymentLabel</dd></div>
+                @if (Model.PaymentDeadlineLabel is not null)
+                {
+                    <div><dt>Batas pembayaran</dt><dd>@Model.PaymentDeadlineLabel</dd></div>
+                }
+                <div><dt>@Model.PickupLabel</dt><dd>@Model.PickupValue</dd></div>
+            </dl>
+            @if (Model.IsPaymentOverdue)
+            {
+                <div class="td-warning">Batas pembayaran telah terlewati. Hubungi kasir untuk konfirmasi.</div>
+            }
+            @if (!Model.IsCancelled && !Model.IsCompleted)
+            {
+                <div class="td-notice">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-2-5H6zM5 9v11h14V9M10 20v-6h4v6"/></svg>
+                    <span>Ambil sepatu di toko saat siap diambil dengan menunjukkan resi.</span>
+                </div>
+            }
+            @if (isPortal && Model.OrderId > 0)
+            {
+                <a class="cp-button cp-full cp-outline-button td-receipt-button" asp-route="CustomerPortalReceipt" asp-route-id="@Model.OrderId">Lihat Resi</a>
+            }
+        </section>
     </div>
 
-    <partial name="~/Views/Tracking/Partials/_OrderSummary.cshtml"
-             model="Model" />
-
-    <div class="detail-grid">
-
-        <partial name="~/Views/Tracking/Partials/_StatusTimeline.cshtml"
-                 model="Model" />
-
-        <partial name="~/Views/Tracking/Partials/_OrderItems.cshtml"
-                 model="Model" />
-
-    </div>
-
-    <a asp-controller="Tracking"
-       asp-action="Index"
-       class="tracking-button secondary-button">
-        Lacak Pesanan Lain
-    </a>
-
+    <form class="td-mobile-logout cp-mobile" asp-controller="Tracking" asp-action="Logout" asp-antiforgery="true" method="post">
+        <button type="submit" class="td-outline">Keluar</button>
+    </form>
 </div>

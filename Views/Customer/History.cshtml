@@ -1,0 +1,121 @@
+@model MyKicksBuddy.Models.Tracking.CustomerHistoryViewModel
+@using MyKicksBuddy.Models.Tracking
+@using MyKicksBuddy.Services
+@{
+    Layout = "~/Views/Shared/_CustomerPortalLayout.cshtml";
+    ViewData["Title"] = "Riwayat Pesanan";
+    ViewData["PortalHistory"] = true;
+    var selected = CustomerHistoryPresentation.FilterKey(Model.Filter);
+    var filters = new[]
+    {
+        (Key: "semua", Label: "Semua"),
+        (Key: "berjalan", Label: "Berjalan"),
+        (Key: "selesai", Label: "Selesai")
+    };
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/tracking/customer-history.css" asp-append-version="true" />
+}
+<div class="ch-history">
+    <div class="ch-heading">
+        <h1 class="cp-desktop">Riwayat Pesanan</h1>
+        <nav class="ch-filters" aria-label="Filter status pesanan">
+            @foreach (var filter in filters)
+            {
+                <a class="ch-filter @(selected == filter.Key ? "ch-selected" : "")"
+                   asp-route="CustomerPortalHistory" asp-route-status="@filter.Key" asp-route-page="1"
+                   aria-current="@(selected == filter.Key ? "page" : null)">@filter.Label</a>
+            }
+        </nav>
+    </div>
+
+    @if (Model.Orders.Count == 0)
+    {
+        <div class="cp-card ch-empty">@CustomerHistoryPresentation.EmptyMessage(Model.Filter)</div>
+    }
+    else
+    {
+        <div class="ch-table-wrap cp-desktop">
+            <table class="ch-table">
+                <thead>
+                    <tr>
+                        <th scope="col">No. Resi</th>
+                        <th scope="col">Layanan</th>
+                        <th scope="col">Tanggal</th>
+                        <th scope="col">Total</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="ch-sr-only">Aksi</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in Model.Orders)
+                    {
+                        var statusClass = CustomerHistoryPresentation.StatusBadge(order.Status);
+                        <tr>
+                            <td class="ch-code">@order.OrderCode</td>
+                            <td>@CustomerHomePresentation.Services(order)</td>
+                            <td>@CustomerHomePresentation.Date(order.CreatedAt)</td>
+                            <td>@CustomerHistoryPresentation.Money(order.Total)</td>
+                            <td>
+                                <span class="cp-badge @statusClass">@CustomerHistoryPresentation.StatusLabel(order.Status)</span>
+                                <span class="ch-payment @(order.PaymentStatus == "lunas" ? "cp-paid" : "ch-unpaid")">@CustomerHistoryPresentation.PaymentLabel(order)</span>
+                            </td>
+                            <td class="ch-action">
+                                <a asp-route="CustomerPortalOrder" asp-route-id="@order.OrderId"
+                                   aria-label="Lihat detail @order.OrderCode">Detail</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <ul class="ch-mobile-list cp-mobile" aria-label="Daftar pesanan">
+            @foreach (var order in Model.Orders)
+            {
+                var statusClass = CustomerHistoryPresentation.StatusBadge(order.Status);
+                <li>
+                    <a class="ch-mobile-order" asp-route="CustomerPortalOrder" asp-route-id="@order.OrderId">
+                        <span class="cp-shoe ch-shoe" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6h3l4 5 5 1.5 4 .5a3 3 0 0 1 2 3v2H3zM3 14h17"/></svg>
+                        </span>
+                        <span class="ch-mobile-order-main">
+                            <strong>@CustomerHomePresentation.Services(order)</strong>
+                            <span class="ch-mobile-meta">@order.OrderCode · @CustomerHomePresentation.Date(order.CreatedAt)</span>
+                            <strong>@CustomerHistoryPresentation.Money(order.Total)</strong>
+                            <span class="ch-payment @(order.PaymentStatus == "lunas" ? "cp-paid" : "ch-unpaid")">@CustomerHistoryPresentation.PaymentLabel(order)</span>
+                        </span>
+                        <span class="cp-badge @statusClass">@CustomerHistoryPresentation.StatusLabel(order.Status)</span>
+                    </a>
+                </li>
+            }
+        </ul>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="ch-pagination" aria-label="Halaman riwayat pesanan">
+                @if (Model.Page > 1)
+                {
+                    <a class="ch-page-link" asp-route="CustomerPortalHistory" asp-route-status="@selected" asp-route-page="@(Model.Page - 1)">Sebelumnya</a>
+                }
+                else
+                {
+                    <span class="ch-page-disabled" aria-disabled="true">Sebelumnya</span>
+                }
+                <span>Halaman @Model.Page dari @Model.TotalPages</span>
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="ch-page-link" asp-route="CustomerPortalHistory" asp-route-status="@selected" asp-route-page="@(Model.Page + 1)">Berikutnya</a>
+                }
+                else
+                {
+                    <span class="ch-page-disabled" aria-disabled="true">Berikutnya</span>
+                }
+            </nav>
+        }
+    }
+    <p class="ch-privacy">Pelanggan hanya dapat melihat pesanan miliknya sendiri.</p>
+    <form class="ch-mobile-logout cp-mobile" asp-controller="Tracking" asp-action="Logout" asp-antiforgery="true" method="post">
+        <button class="ch-outline" type="submit">Keluar</button>
+    </form>
+</div>
