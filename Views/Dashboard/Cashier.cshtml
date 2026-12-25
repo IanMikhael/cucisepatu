@@ -1,0 +1,69 @@
+@model MyKicksBuddy.Models.CashierDashboardViewModel
+@using System.Globalization
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Dashboard Kasir";
+    var culture = CultureInfo.GetCultureInfo("id-ID");
+}
+<link rel="stylesheet" href="~/css/cashier-dashboard.css" asp-append-version="true" />
+
+<div class="k2-page">
+    <header class="k2-header">
+        <div>
+            <h1>Dashboard Kasir</h1>
+            <p>@DateTime.Now.ToString("dddd, d MMMM yyyy", culture) · Sleman, Yogyakarta</p>
+        </div>
+        <a class="k2-primary" asp-controller="Pos" asp-action="Index">+ Transaksi Baru</a>
+    </header>
+
+    <section class="k2-kpis" aria-label="Ringkasan operasional kasir">
+        <article class="k2-kpi">
+            <div class="k2-kpi-top">
+                <span>Transaksi hari ini</span>
+                <span class="k2-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M6 3l2 2 2-2 2 2 2-2 2 2 2-2v18l-2-2-2 2-2-2-2 2-2-2-2 2z"/><path d="M9 9h6M9 13h6M9 16h4"/></svg>
+                </span>
+            </div>
+            <strong>@Model.TodayTransactions</strong>
+            <small>Dicatat lewat POS</small>
+        </article>
+        <article class="k2-kpi">
+            <div class="k2-kpi-top">
+                <span>Sedang dicuci</span>
+                <span class="k2-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 5v9l5 1h10a2 2 0 0 1 2 2v2H4a1 1 0 0 1-1-1V6z"/><path d="M4 10l5 2 5 1h4M3 16h16"/></svg>
+                </span>
+            </div>
+            <strong>@Model.WashingOrders pesanan</strong>
+            <small>Status: Dicuci</small>
+        </article>
+        <article class="k2-kpi">
+            <div class="k2-kpi-top">
+                <span>Siap diambil</span>
+                <span class="k2-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+                </span>
+            </div>
+            <strong>@Model.ReadyOrders pesanan</strong>
+            <small>Menunggu pelanggan datang</small>
+        </article>
+        <article class="k2-kpi">
+            <div class="k2-kpi-top">
+                <span>Belum bayar</span>
+                <span class="k2-icon k2-icon-alert" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 9h1M17 15h1"/></svg>
+                </span>
+            </div>
+            <strong>@Model.UnpaidOrders pesanan</strong>
+            <small>Perlu konfirmasi pembayaran</small>
+        </article>
+    </section>
+
+    <section class="k2-orders">
+        <div class="k2-section-head">
+            <h2>Pesanan perlu ditindaklanjuti</h2>
+            <a asp-controller="Dashboard" asp-action="OrderQueue">Lihat semua pesanan</a>
+        </div>
+        @await Html.PartialAsync("_StaffOrderTable", Model.Orders)
+    </section>
+</div>

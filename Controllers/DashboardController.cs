@@ -18,6 +18,9 @@ public class DashboardController : Controller
 
     public async Task<IActionResult> Index()
     {
+        if (User.IsInRole("kasir"))
+            return await CashierIndex();
+
         using var conn = _db.CreateConnection();
 
         ViewBag.TodayRevenue = await conn.ExecuteScalarAsync<decimal>(
@@ -54,6 +57,84 @@ public class DashboardController : Controller
         ViewBag.TopServices = topServices.ToList();
 
         return View();
+    }
+
+    // K2: dashboard operasional kasir (read-only).
+    private const string StaffOrderSelect = @"
+        SELECT o.id AS Id, o.order_code AS OrderCode,
+               COALESCE(c.full_name, '-') AS CustomerName,
+               COALESCE(x.ServiceSummary, '-') AS ServiceSummary,
+               o.status AS Status, o.payment_status AS PaymentStatus,
+               o.total AS Total, o.created_at AS CreatedAt
+        FROM orders o
+        LEFT JOIN users c ON c.id = o.customer_id
+        LEFT JOIN (
+            SELECT a.order_id,
+                   GROUP_CONCAT(CONCAT(a.service_name, ' x ', a.total_qty)
+                       ORDER BY a.service_name SEPARATOR ', ') AS ServiceSummary
+            FROM (
+                SELECT oi.order_id, s.id AS service_id, s.name AS service_name,
+                       SUM(oi.qty) AS total_qty
+                FROM order_items oi
+                JOIN services s ON s.id = oi.service_id
+                GROUP BY oi.order_id, s.id, s.name
+            ) a
+            GROUP BY a.order_id
+        ) x ON x.order_id = o.id";
+
+    private const string ActiveOrderFilter =
+        " WHERE o.status IN ('diterima', 'dicuci', 'siap_diambil') ";
+
+    private async Task<IActionResult> CashierIndex()
+    {
+        using var conn = _db.CreateConnection();
+
+        var model = new CashierDashboardViewModel
+        {
+            TodayTransactions = await conn.ExecuteScalarAsync<long>(
+                "SELECT COUNT(*) FROM orders WHERE created_at >= CURDATE() AND created_at < CURDATE() + INTERVAL 1 DAY AND status <> 'dibatalkan'"),
+            WashingOrders = await conn.ExecuteScalarAsync<long>(
+                "SELECT COUNT(*) FROM orders WHERE status = 'dicuci'"),
+            ReadyOrders = await conn.ExecuteScalarAsync<long>(
+                "SELECT COUNT(*) FROM orders WHERE status = 'siap_diambil'"),
+            UnpaidOrders = await conn.ExecuteScalarAsync<long>(
+                "SELECT COUNT(*) FROM orders WHERE payment_status = 'belum_bayar' AND status IN ('diterima','dicuci','siap_diambil')"),
+            Orders = (await conn.QueryAsync<CashierOrderRow>(
+                StaffOrderSelect + ActiveOrderFilter +
+                " ORDER BY o.created_at DESC, o.id DESC LIMIT 4")).ToList()
+        };
+
+        return View("Cashier", model);
+    }
+
+    // Read-only navigation for K2; write actions belong to the order-management module.
+    [HttpGet]
+    public async Task<IActionResult> OrderQueue(int page = 1)
+    {
+        const int pageSize = 25;
+        page = Math.Clamp(page, 1, 100000);
+        using var conn = _db.CreateConnection();
+        var items = (await conn.QueryAsync<CashierOrderRow>(
+            StaffOrderSelect + " ORDER BY o.created_at DESC, o.id DESC LIMIT @Take OFFSET @Skip",
+            new { Take = pageSize + 1, Skip = (page - 1) * pageSize })).ToList();
+
+        return View(new StaffOrderQueueViewModel
+        {
+            Orders = items.Take(pageSize).ToList(),
+            Page = page,
+            HasNext = items.Count > pageSize
+        });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> OrderDetail(ulong id)
+    {
+        using var conn = _db.CreateConnection();
+        var row = await conn.QuerySingleOrDefaultAsync<CashierOrderRow>(
+            StaffOrderSelect + " WHERE o.id = @Id",
+            new { Id = id });
+
+        return row is null ? NotFound() : View(row);
     }
 
     [Authorize(Roles = "admin")]

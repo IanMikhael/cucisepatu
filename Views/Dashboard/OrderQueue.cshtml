@@ -1,0 +1,27 @@
+@model MyKicksBuddy.Models.StaffOrderQueueViewModel
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Daftar Pesanan";
+}
+<link rel="stylesheet" href="~/css/cashier-dashboard.css" asp-append-version="true" />
+<div class="k2-page">
+    <header class="k2-header">
+        <div>
+            <h1>Daftar Pesanan</h1>
+            <p>Daftar transaksi yang tercatat di MyKicksBuddy.</p>
+        </div>
+        <a class="k2-primary" asp-controller="Pos" asp-action="Index">+ Transaksi Baru</a>
+    </header>
+    @await Html.PartialAsync("_StaffOrderTable", Model.Orders)
+    <nav class="k2-pagination" aria-label="Halaman daftar pesanan">
+        @if (Model.Page > 1)
+        {
+            <a asp-action="OrderQueue" asp-route-page="@(Model.Page - 1)">Sebelumnya</a>
+        }
+        <span>Halaman @Model.Page</span>
+        @if (Model.HasNext)
+        {
+            <a asp-action="OrderQueue" asp-route-page="@(Model.Page + 1)">Berikutnya</a>
+        }
+    </nav>
+</div>

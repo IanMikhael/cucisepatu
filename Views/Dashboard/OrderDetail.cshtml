@@ -1,0 +1,26 @@
+@model MyKicksBuddy.Models.CashierOrderRow
+@using System.Globalization
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Detail Pesanan";
+    var culture = CultureInfo.GetCultureInfo("id-ID");
+}
+<link rel="stylesheet" href="~/css/cashier-dashboard.css" asp-append-version="true" />
+<div class="k2-page">
+    <header class="k2-header">
+        <div>
+            <h1>Detail Pesanan</h1>
+            <p>@Model.OrderCode · @Model.CreatedAt.ToString("d MMM yyyy, HH:mm", culture)</p>
+        </div>
+        <a class="k2-secondary" asp-controller="Dashboard" asp-action="OrderQueue">Kembali ke daftar</a>
+    </header>
+    <section class="k2-detail">
+        <dl>
+            <div><dt>Pelanggan</dt><dd>@Model.CustomerName</dd></div>
+            <div><dt>Layanan</dt><dd>@Model.ServiceSummary</dd></div>
+            <div><dt>Status pesanan</dt><dd><span class="k2-badge @Model.StatusClass">@Model.StatusLabel</span></dd></div>
+            <div><dt>Pembayaran</dt><dd><span class="k2-badge @Model.PaymentClass">@Model.PaymentLabel</span></dd></div>
+            <div><dt>Total transaksi</dt><dd>Rp @Model.Total.ToString("N0", culture)</dd></div>
+        </dl>
+    </section>
+</div>

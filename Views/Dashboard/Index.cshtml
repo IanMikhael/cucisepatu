@@ -1,6 +1,8 @@
 @{
     Layout = "_DashboardLayout";
-    ViewData["Title"] = "Dashboard Owner";
+    var isAdmin = User.IsInRole("admin");
+    var dashboardTitle = isAdmin ? "Dashboard Owner" : "Dashboard Kasir";
+    ViewData["Title"] = dashboardTitle;
     var topList = ViewBag.TopServices as List<(string Name, int TotalTrx)> ?? new();
     var todayRevenue = Convert.ToDecimal(ViewBag.TodayRevenue ?? 0);
     var todayRb = (int)Math.Round(todayRevenue / 1000m);
@@ -104,12 +106,15 @@
 
 <div class="d-flex justify-content-between align-items-start mb-4">
     <div>
-        <h3 class="fw-bold mb-1" style="color: #0f172a; font-size: 28px;">Dashboard Owner</h3>
+        <h3 class="fw-bold mb-1" style="color: #0f172a; font-size: 28px;">@dashboardTitle</h3>
         <div style="color: #475569; font-size: 14px;">
             @DateTime.Now.ToString("dddd, d MMMM yyyy", new System.Globalization.CultureInfo("id-ID")) · ringkasan operasional toko
         </div>
     </div>
-    <a href="/Reports" class="btn btn-primary-mkb" style="font-size: 14px; padding: 10px 20px;">Lihat Laporan</a>
+    @if (isAdmin)
+    {
+        <a href="/Reports" class="btn btn-primary-mkb" style="font-size: 14px; padding: 10px 20px;">Lihat Laporan</a>
+    }
 </div>
 
 <div class="row g-3 mb-4">
@@ -209,11 +214,14 @@
             {
                 <div class="text-muted small py-4">Belum ada data transaksi layanan dalam 7 hari terakhir.</div>
             }
-            <div class="mt-3">
-                <a asp-action="Services" class="text-decoration-none fw-semibold" style="font-size: 13.5px; color: #0d52d6;">
-                    Kelola layanan →
-                </a>
-            </div>
+            @if (isAdmin)
+            {
+                <div class="mt-3">
+                    <a asp-action="Services" class="text-decoration-none fw-semibold" style="font-size: 13.5px; color: #0d52d6;">
+                        Kelola layanan →
+                    </a>
+                </div>
+            }
         </div>
     </div>
 </div>
