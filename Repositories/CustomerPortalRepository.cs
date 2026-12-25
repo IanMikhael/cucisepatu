@@ -35,8 +35,6 @@ public sealed class CustomerPortalRepository
         const string orderProjection = @"
             SELECT o.id AS OrderId, o.order_code AS OrderCode, o.status AS Status,
                 o.payment_status AS PaymentStatus, o.total AS Total, o.created_at AS CreatedAt,
-                CASE WHEN o.payment_status = 'belum_bayar' AND o.payment_expires_at IS NOT NULL
-                    AND o.payment_expires_at <= NOW() THEN 1 ELSE 0 END AS PaymentDeadlinePassed,
                 (SELECT p.method FROM payments p WHERE p.order_id = o.id
                     ORDER BY (p.status = 'lunas') DESC, p.id DESC LIMIT 1) AS PaymentMethod
             FROM orders o INNER JOIN users u ON u.id = o.customer_id
@@ -119,9 +117,7 @@ public sealed class CustomerPortalRepository
 
         const string pageSql = @"
             SELECT o.id AS OrderId, o.order_code AS OrderCode, o.status AS Status,
-                o.payment_status AS PaymentStatus, o.total AS Total, o.created_at AS CreatedAt,
-                CASE WHEN o.payment_status = 'belum_bayar' AND o.payment_expires_at IS NOT NULL
-                    AND o.payment_expires_at <= NOW() THEN 1 ELSE 0 END AS PaymentDeadlinePassed
+                o.payment_status AS PaymentStatus, o.total AS Total, o.created_at AS CreatedAt
             FROM orders o INNER JOIN users u ON u.id = o.customer_id
             WHERE " + Scope + filterScope + @"
             ORDER BY o.created_at DESC, o.id DESC LIMIT @PageSize OFFSET @Offset;";

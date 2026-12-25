@@ -60,10 +60,8 @@ public class TrackingPresentationService
             IsReady = order.Status == "siap_diambil",
             IsCancelled = order.Status == "dibatalkan",
             IsPaid = order.PaymentStatus == "lunas",
-            IsPaymentOverdue = order.PaymentStatus == "expired" ||
-                (order.PaymentStatus == "belum_bayar" && order.PaymentDeadlinePassed),
+            IsPaymentOverdue = order.PaymentStatus == "expired",
             TotalLabel = FormatMoney(order.Total),
-            PaymentDeadlineLabel = GetPaymentDeadline(order),
             Timeline = BuildTimeline(order, currentIndex, estimateLabel),
             Items = BuildItems(order)
         };
@@ -77,14 +75,9 @@ public class TrackingPresentationService
         {
             "lunas" => "Lunas",
             "expired" => "Melewati batas bayar",
-            "belum_bayar" when order.PaymentDeadlinePassed => "Melewati batas bayar",
             "belum_bayar" => "Belum Bayar",
             _ => "Status pembayaran belum dikenali"
         };
-
-    private static string? GetPaymentDeadline(TrackingOrderViewModel order) =>
-        order.PaymentStatus == "belum_bayar" && !order.PaymentDeadlinePassed &&
-        order.PaymentExpiresAt.HasValue ? FormatDate(order.PaymentExpiresAt.Value) : null;
 
     private static DateTime? RecordedAt(TrackingOrderViewModel order, string status) =>
         order.StatusHistory.Where(h => h.Status == status).OrderBy(h => h.CreatedAt)
