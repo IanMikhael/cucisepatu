@@ -35,7 +35,23 @@
             @foreach (var s in Model)
             {
                 <tr>
-                    <td class="ps-4 fw-semibold"><span class="service-list-photo @(s.Name.Contains("Unyellowing", StringComparison.OrdinalIgnoreCase) ? "yellow" : s.Name.Contains("Repaint", StringComparison.OrdinalIgnoreCase) ? "paint" : s.Name.Contains("Fast", StringComparison.OrdinalIgnoreCase) ? "fast" : "deep")" aria-hidden="true"></span>@s.Name</td>
+                    <td class="ps-4 fw-semibold">
+    @if (!string.IsNullOrWhiteSpace(s.ImageUrl))
+    {
+        <img src="@s.ImageUrl"
+             alt="Foto @s.Name"
+             style="width:48px;height:38px;
+                    object-fit:cover;border-radius:7px;
+                    margin-right:10px;">
+    }
+    else
+    {
+        <span class="text-muted small me-2">
+            Belum ada foto
+        </span>
+    }
+    @s.Name
+</td>
                     <td class="small text-secondary">@s.Description</td>
                     <td class="fw-medium">Rp @string.Format("{0:N0}", s.Price).Replace(",", ".")</td>
                     <td class="small">@s.EstimatedHours jam</td>
@@ -49,7 +65,7 @@
                         </form>
                     </td>
                     <td class="pe-4">
-                        <a href="#" class="text-primary text-decoration-none small fw-semibold">✎ Ubah</a>
+                        <a asp-action="ServiceForm" asp-route-id="@s.Id" class="text-primary text-decoration-none small fw-semibold">✎ Ubah</a>
                     </td>
                 </tr>
             }

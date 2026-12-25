@@ -173,18 +173,132 @@ public class DashboardController : Controller
 
     [Authorize(Roles = "admin")]
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> ServiceForm(ServiceModel service)
+    public async Task<IActionResult> ServiceForm(
+        ServiceModel service,
+        IFormFile? imageFile,
+        [FromServices] IWebHostEnvironment environment)
     {
-        if (string.IsNullOrWhiteSpace(service.Name) || service.Price < 0 || service.EstimatedHours < 1)
-        {
-            ModelState.AddModelError("", "Isi nama, harga, dan estimasi yang valid.");
-            return View(service);
-        }
         using var conn = _db.CreateConnection();
-        if (service.Id == 0)
-            await conn.ExecuteAsync("INSERT INTO services(name,description,price,estimated_hours,is_active) VALUES(@Name,@Description,@Price,@EstimatedHours,@IsActive)",service);
-        else
-            await conn.ExecuteAsync("UPDATE services SET name=@Name,description=@Description,price=@Price,estimated_hours=@EstimatedHours,is_active=@IsActive WHERE id=@Id",service);
+
+        service.ImageUrl = null;
+
+        if (service.Id != 0)
+        {
+            var existing = await conn.QuerySingleOrDefaultAsync<ServiceModel>(
+                "SELECT id AS Id, image_url AS ImageUrl FROM services WHERE id=@Id",
+                new { service.Id });
+
+            if (existing is null)
+                return NotFound();
+
+            service.ImageUrl = existing.ImageUrl;
+        }
+
+        if (string.IsNullOrWhiteSpace(service.Name) ||
+            service.Name.Length > 100 ||
+            (service.Description?.Length ?? 0) > 255 ||
+            service.Price < 0 ||
+            service.EstimatedHours < 1)
+        {
+            ModelState.AddModelError("", "Isi data layanan dengan benar.");
+        }
+
+        byte[]? imageBytes = null;
+        string? extension = null;
+
+        if (imageFile != null)
+        {
+            if (imageFile.Length < 12 ||
+                imageFile.Length > 2 * 1024 * 1024)
+            {
+                ModelState.AddModelError(
+                    "", "Ukuran gambar tidak valid. Maksimal 2 MB.");
+            }
+            else
+            {
+                using var buffer = new MemoryStream();
+                await imageFile.CopyToAsync(buffer);
+                imageBytes = buffer.ToArray();
+
+                if (imageBytes[0] == 0xFF &&
+                    imageBytes[1] == 0xD8 &&
+                    imageBytes[2] == 0xFF)
+                    extension = ".jpg";
+                else if (imageBytes[0] == 0x89 &&
+                         imageBytes[1] == 0x50 &&
+                         imageBytes[2] == 0x4E &&
+                         imageBytes[3] == 0x47 &&
+                         imageBytes[4] == 0x0D &&
+                         imageBytes[5] == 0x0A &&
+                         imageBytes[6] == 0x1A &&
+                         imageBytes[7] == 0x0A)
+                    extension = ".png";
+                else if (
+                    System.Text.Encoding.ASCII.GetString(imageBytes, 0, 4) == "RIFF" &&
+                    System.Text.Encoding.ASCII.GetString(imageBytes, 8, 4) == "WEBP")
+                    extension = ".webp";
+                else
+                    ModelState.AddModelError(
+                        "", "Gunakan gambar JPG, PNG, atau WebP.");
+            }
+        }
+
+        if (!ModelState.IsValid)
+            return View(service);
+
+        string? uploadedPath = null;
+
+        if (imageBytes != null && extension != null)
+        {
+            var directory = Path.Combine(
+                environment.WebRootPath, "uploads", "services");
+
+            Directory.CreateDirectory(directory);
+
+            var fileName = Guid.NewGuid().ToString("N") + extension;
+            uploadedPath = Path.Combine(directory, fileName);
+
+            await System.IO.File.WriteAllBytesAsync(
+                uploadedPath, imageBytes);
+
+            service.ImageUrl = "/uploads/services/" + fileName;
+        }
+
+        try
+        {
+            if (service.Id == 0)
+            {
+                await conn.ExecuteAsync(
+                    @"INSERT INTO services
+                      (name, description, price, estimated_hours,
+                       estimated_duration_days, image_url, is_active)
+                      VALUES (@Name, @Description, @Price, @EstimatedHours,
+                       CEIL(@EstimatedHours / 24.0), @ImageUrl, @IsActive)",
+                    service);
+            }
+            else
+            {
+                await conn.ExecuteAsync(
+                    @"UPDATE services SET
+                      name=@Name,
+                      description=@Description,
+                      price=@Price,
+                      estimated_hours=@EstimatedHours,
+                      estimated_duration_days=CEIL(@EstimatedHours / 24.0),
+                      image_url=@ImageUrl,
+                      is_active=@IsActive
+                      WHERE id=@Id",
+                    service);
+            }
+        }
+        catch
+        {
+            if (uploadedPath != null)
+                System.IO.File.Delete(uploadedPath);
+
+            throw;
+        }
+
         return RedirectToAction("Services");
     }
 }

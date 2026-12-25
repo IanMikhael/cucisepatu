@@ -1,4 +1,99 @@
 @model MyKicksBuddy.Models.ServiceModel
-@{Layout="_DashboardLayout";ViewData["Title"]=Model.Id==0?"Tambah Layanan":"Ubah Layanan";}
-<link rel="stylesheet" href="~/css/owner-reference.css" asp-append-version="true" />
-<div class="owner-page"><div class="owner-head"><div><h1>@ViewData["Title"]</h1><p>Perubahan layanan tampil pada POS dan halaman depan.</p></div></div><form asp-action="ServiceForm" method="post" class="owner-form">@Html.AntiForgeryToken()<div asp-validation-summary="All" role="alert"></div><input type="hidden" asp-for="Id"><label>Nama layanan<input asp-for="Name" required maxlength="100"></label><label>Deskripsi<textarea asp-for="Description" maxlength="255" rows="3"></textarea></label><label>Harga (Rp)<input asp-for="Price" type="number" min="0" step="100" required></label><label>Estimasi (jam)<input asp-for="EstimatedHours" type="number" min="1" required></label><label><input asp-for="IsActive" type="checkbox"> Aktif</label><div class="owner-actions"><a asp-action="Services" class="owner-outline">Batal</a><button type="submit" class="owner-primary">Simpan Layanan</button></div></form></div>
+
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = Model.Id == 0
+        ? "Tambah Layanan" : "Ubah Layanan";
+}
+
+<link rel="stylesheet"
+      href="~/css/owner-reference.css"
+      asp-append-version="true" />
+
+<div class="owner-page">
+    <div class="owner-head">
+        <div>
+            <h1>@ViewData["Title"]</h1>
+            <p>Perubahan layanan akan tampil pada POS.</p>
+        </div>
+    </div>
+
+    <form asp-action="ServiceForm"
+          method="post"
+          enctype="multipart/form-data"
+          class="owner-form">
+
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="All"
+             class="text-danger"
+             role="alert"></div>
+
+        <input type="hidden" asp-for="Id">
+
+        <label>
+            Nama layanan
+            <input asp-for="Name"
+                   required maxlength="100">
+        </label>
+
+        <label>
+            Deskripsi
+            <textarea asp-for="Description"
+                      maxlength="255"
+                      rows="3"></textarea>
+        </label>
+
+        <label>
+            Harga (Rp)
+            <input asp-for="Price"
+                   type="number"
+                   min="0"
+                   step="100" required>
+        </label>
+
+        <label>
+            Estimasi (jam)
+            <input asp-for="EstimatedHours"
+                   type="number"
+                   min="1" required>
+        </label>
+
+        <label>Gambar layanan</label>
+
+        @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+        {
+            <div class="mb-3">
+                <img src="@Model.ImageUrl"
+                     alt="Gambar layanan"
+                     style="width:180px;height:110px;
+                            object-fit:cover;border-radius:10px;">
+            </div>
+        }
+
+        <input type="file"
+               name="imageFile"
+               accept=".jpg,.jpeg,.png,.webp"
+               class="form-control">
+
+        <small class="text-muted">
+            JPG, PNG atau WebP. Maksimal 2 MB.
+            Kosongkan jika tidak ingin mengganti gambar.
+        </small>
+
+        <label>
+            <input asp-for="IsActive" type="checkbox">
+            Aktif
+        </label>
+
+        <div class="owner-actions">
+            <a asp-action="Services"
+               class="owner-outline">Batal</a>
+
+            <button type="submit"
+                    class="owner-primary">
+                Simpan Layanan
+            </button>
+        </div>
+    </form>
+</div>
