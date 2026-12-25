@@ -7,15 +7,26 @@
     string paymentStatus = order.PaymentStatus?.ToString() ?? "belum_bayar";
     bool isPaid = paymentStatus == "lunas";
     bool isExpired = paymentStatus == "expired";
-    DateTime? paymentExpiresAt = order.PaymentExpiresAt is DateTime expDt ? expDt : null;
-
-    string paymentMethod = order.PaymentMethod?.ToString() ?? "tunai";
-    string methodLabel = paymentMethod == "qris_toko" ? "QRIS Toko" : "Tunai";
-    string bannerSubtitle = isPaid
-        ? $"Status pesanan: Diterima · Pembayaran: Lunas ({methodLabel})"
-        : (isExpired
-            ? "Status pesanan: Dibatalkan · Pembayaran: Kedaluwarsa (melewati batas waktu 15 menit)"
-            : "Status pesanan: Diterima · Pembayaran: Belum Bayar");
+    string orderStatus = order.Status?.ToString() ?? "";
+    string statusLabel = orderStatus switch
+    {
+        "diterima" => "Diterima",
+        "dicuci" => "Dicuci",
+        "siap_diambil" => "Siap Diambil",
+        "selesai" => "Selesai",
+        "dibatalkan" => "Dibatalkan",
+        _ => "Belum diketahui"
+    };
+    string paymentMethod = order.PaymentMethod?.ToString() ?? "";
+    string methodLabel = paymentMethod switch
+    {
+        "tunai" => "Tunai",
+        "qris_toko" => "QRIS Toko",
+        _ => "Belum tercatat"
+    };
+    string paymentLabel = isPaid ? $"Lunas ({methodLabel})" :
+        isExpired ? "Kedaluwarsa (riwayat lama)" : "Belum Bayar";
+    string bannerSubtitle = $"Status pesanan: {statusLabel} · Pembayaran: {paymentLabel}";
 
     DateTime createdAt = order.CreatedAt is DateTime dt ? dt : DateTime.Now;
     string tanggalLabel = createdAt.ToString("d MMM yyyy, HH.mm", new System.Globalization.CultureInfo("id-ID"));
@@ -109,21 +120,6 @@
         display: flex;
         gap: 8px;
         align-items: flex-start;
-    }
-    .countdown-box {
-        background: #fffbeb;
-        border: 1px solid #fde68a;
-        color: #92400e;
-        border-radius: 12px;
-        padding: 12px 14px;
-        font-size: 13px;
-        margin-top: 14px;
-        text-align: center;
-    }
-    .countdown-box.expired {
-        background: #fef2f2;
-        border-color: #fecaca;
-        color: #991b1b;
     }
 
     .print-modal-content {
@@ -267,17 +263,16 @@
                 </span>
             </div>
 
-            @if (!isPaid && !isExpired && paymentExpiresAt != null)
+            @if (!isPaid && !isExpired)
             {
-                <div id="payment-countdown-box" class="countdown-box">
-                    Batas waktu pembayaran tersisa:<br />
-                    <strong id="payment-countdown" style="font-size: 20px; letter-spacing: 1px;">--:--</strong>
+                <div class="info-note-box mt-3">
+                    Belum lunas. Selesaikan pembayaran di kasir sebelum sepatu diambil.
                 </div>
             }
             else if (isExpired)
             {
-                <div class="countdown-box expired">
-                    Batas waktu pembayaran 15 menit telah habis. Pesanan otomatis dibatalkan.
+                <div class="info-note-box mt-3 text-danger">
+                    Pembayaran tercatat kedaluwarsa pada transaksi lama. Hubungi kasir.
                 </div>
             }
 
@@ -296,7 +291,7 @@
             Cetak Resi
         </button>
         <a asp-controller="Pos" asp-action="Index" class="btn-next-outline mb-2">Transaksi Baru</a>
-        <a asp-controller="Dashboard" asp-action="Index" class="btn-next-outline mb-3">Lihat Daftar Pesanan</a>
+        <a asp-controller="Dashboard" asp-action="OrderQueue" class="btn-next-outline mb-3">Lihat Daftar Pesanan</a>
 
         <div class="info-note-box">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="flex-shrink-0 mt-1"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
@@ -416,38 +411,3 @@
 </div>
 
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-@if (!isPaid && !isExpired && paymentExpiresAt != null)
-{
-    <script>
-        (function () {
-            const expiresAt = new Date("@paymentExpiresAt?.ToString("yyyy-MM-ddTHH:mm:ss")").getTime();
-            const timerEl = document.getElementById("payment-countdown");
-            const boxEl = document.getElementById("payment-countdown-box");
-
-            const tick = () => {
-                const distance = expiresAt - Date.now();
-                if (distance <= 0) {
-                    if (timerEl) timerEl.textContent = "00:00";
-                    if (boxEl) {
-                        boxEl.classList.add("expired");
-                        boxEl.textContent = "Batas waktu pembayaran habis. Memperbarui status pesanan...";
-                    }
-                    setTimeout(() => window.location.reload(), 1200);
-                    return true;
-                }
-                const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-                const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-                if (timerEl) {
-                    timerEl.textContent = String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
-                }
-                return false;
-            };
-
-            if (!tick()) {
-                const interval = setInterval(() => {
-                    if (tick()) clearInterval(interval);
-                }, 1000);
-            }
-        })();
-    </script>
-}
