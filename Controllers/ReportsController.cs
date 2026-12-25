@@ -28,7 +28,7 @@ public class ReportsController : Controller
         ViewBag.Cashiers = (await connection.QueryAsync<ReportRow>(@"SELECT u.full_name AS Name, COUNT(o.id) AS Transactions, COALESCE(SUM(o.total),0) AS Revenue FROM orders o JOIN users u ON u.id=o.handled_by WHERE o.payment_status='lunas' AND o.created_at >= @Start AND o.created_at < @End GROUP BY u.id,u.full_name ORDER BY Revenue DESC",range)).ToList();
         return View();
     }
-    public record ReportRow(string Name, int Transactions, decimal Revenue);
+    public record ReportRow(string Name, long Transactions, decimal Revenue);
 
     public async Task<IActionResult> ExportCsv(DateTime? from, DateTime? to)
     {
