@@ -1,0 +1,60 @@
+.a3-page { color:#202124; font-size:14px; }
+.a3-page [hidden] { display:none !important; }
+.a3-back { display:inline-flex; align-items:center; gap:8px; color:#0055cc; text-decoration:none; font-weight:600; margin-bottom:26px; }
+.a3-back span { font-size:24px; line-height:16px; }
+.a3-back:hover { text-decoration:underline; }
+.a3-head { margin-bottom:24px; }
+.a3-head h1 { margin:0 0 5px; font-size:28px; font-weight:750; letter-spacing:-.6px; }
+.a3-head p { margin:0; color:#626976; line-height:1.5; }
+.a3-card { width:100%; border:1px solid #dce1e7; border-radius:16px; background:#fff; padding:28px; }
+.a3-field { margin-bottom:18px; min-width:0; }
+.a3-field > label { display:block; font-weight:550; color:#374151; margin-bottom:7px; }
+.a3-field input:not([type=file]), .a3-field textarea {
+    display:block; width:100%; box-sizing:border-box; border:1px solid #d9dfe5;
+    border-radius:10px; background:#fff; color:#202124;
+    font:inherit; padding:12px 14px; min-height:46px;
+}
+.a3-field textarea { resize:vertical; min-height:80px; }
+.a3-field input:focus, .a3-field textarea:focus {
+    border-color:#0055cc; outline:2px solid #d9e7ff; outline-offset:0;
+}
+.a3-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.a3-image-row { display:flex; gap:16px; align-items:center; }
+.a3-preview-box { width:160px; height:120px; background:#edf1f5; flex-shrink:0; border-radius:12px; overflow:hidden; border:1px solid #dce1e7; }
+.a3-preview-box img { width:100%; height:100%; object-fit:cover; display:block; }
+.a3-placeholder { width:100%; height:100%; display:grid; place-items:center; color:#64748b; font-size:12px; }
+.a3-image-controls { min-width:0; }
+.a3-image-controls small { display:block; color:#64748b; margin-top:8px; font-size:12px; line-height:1.45; overflow-wrap:anywhere; }
+.a3-file-name { color:#334155 !important; }
+.a3-outline, .a3-primary {
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    min-height:44px; padding:10px 19px; border:1px solid #c7d9f7;
+    border-radius:10px; background:#fff; color:#0055cc;
+    text-decoration:none; font:inherit; font-weight:600; cursor:pointer;
+}
+.a3-primary { background:#0055cc; border-color:#0055cc; color:#fff; }
+.a3-primary:hover { background:#0046ac; color:#fff; }
+.a3-outline:hover { background:#f4f7ff; color:#0055cc; }
+.a3-file-label { margin:0; }
+.a3-active-row { display:flex; align-items:center; gap:13px; background:#f3f5f8; border-radius:12px; padding:15px; cursor:pointer; }
+.a3-active-row strong { display:block; font-weight:650; }
+.a3-active-row small { display:block; color:#626976; font-size:12px; line-height:1.5; }
+.a3-switch { display:inline-flex; flex-shrink:0; align-items:center; position:relative; }
+.a3-track { width:40px; height:22px; position:relative; border-radius:999px; background:#dce0e4; display:block; }
+.a3-track::after { content:""; width:16px; height:16px; position:absolute; top:3px; left:3px; border-radius:50%; background:#fff; }
+.a3-switch input:checked + .a3-track { background:#0055cc; }
+.a3-switch input:checked + .a3-track::after { left:21px; }
+.a3-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:12px; margin-top:18px; }
+.a3-visually-hidden { position:absolute !important; width:1px !important; height:1px !important; margin:-1px !important; padding:0 !important; border:0 !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; }
+.a3-visually-hidden:focus-visible + .a3-track, .a3-visually-hidden:focus-visible + .a3-file-label, .a3-outline:focus-visible, .a3-primary:focus-visible, .a3-back:focus-visible { outline:2px solid #0055cc; outline-offset:3px; }
+.a3-errors { padding:12px; margin-bottom:16px; color:#b42318; background:#fff1f0; border-radius:10px; }
+.a3-errors.validation-summary-valid { display:none; }
+.a3-errors ul { margin:0; padding-left:20px; }
+.a3-error { display:block; color:#b42318; font-size:12px; margin-top:4px; }
+.a3-error.field-validation-valid { display:none; }
+@media (max-width:650px) {
+    .a3-card { padding:18px; }
+    .a3-grid { grid-template-columns:1fr; gap:0; }
+    .a3-image-row { flex-wrap:wrap; }
+    .a3-head h1 { font-size:24px; }
+}

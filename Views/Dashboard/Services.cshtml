@@ -5,72 +5,87 @@
     var aktif = Model.Count(x => x.IsActive);
     var nonaktif = Model.Count(x => !x.IsActive);
 }
-<link rel="stylesheet" href="~/css/owner-reference.css" asp-append-version="true" />
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-        <h3 class="fw-bold mb-1">Kelola Layanan</h3>
-        <div class="text-muted small">Atur nama, deskripsi, harga, estimasi, dan status aktif layanan.</div>
+<link rel="stylesheet" href="~/css/services-a2.css" asp-append-version="true" />
+
+<div class="svc-page">
+    <div class="svc-head">
+        <div>
+            <h1>Kelola Layanan</h1>
+            <p>Atur nama, deskripsi, harga, estimasi, dan status aktif layanan.</p>
+        </div>
+        <a asp-action="ServiceForm" class="svc-primary">+ Tambah Layanan</a>
     </div>
-    <a asp-action="ServiceForm" class="btn btn-primary-mkb">+ Tambah Layanan</a>
-</div>
 
-<div class="alert alert-warning py-2 px-3 small rounded-3 border-warning-subtle mb-3">
-    ⓘ Layanan tidak dapat dihapus. Nonaktifkan layanan agar tidak muncul di POS; riwayat pesanan lama tetap tersimpan.
-</div>
+    <div class="svc-notice">
+        <span class="svc-info-icon" aria-hidden="true">i</span>
+        <span>Layanan tidak dapat dihapus. Nonaktifkan layanan agar tidak muncul di POS; riwayat pesanan lama tetap tersimpan.</span>
+    </div>
 
-<div class="mkb-card p-0 overflow-hidden">
-    <table class="table align-middle mb-0">
-        <thead class="table-light small text-secondary">
-            <tr>
-                <th class="ps-4">Nama Layanan</th>
-                <th>Deskripsi</th>
-                <th>Harga</th>
-                <th>Estimasi</th>
-                <th>Status</th>
-                <th class="pe-4">Aksi</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var s in Model)
-            {
+    <div class="svc-table-wrap">
+        <table class="svc-table">
+            <thead>
                 <tr>
-                    <td class="ps-4 fw-semibold">
-    @if (!string.IsNullOrWhiteSpace(s.ImageUrl))
-    {
-        <img src="@s.ImageUrl"
-             alt="Foto @s.Name"
-             style="width:48px;height:38px;
-                    object-fit:cover;border-radius:7px;
-                    margin-right:10px;">
-    }
-    else
-    {
-        <span class="text-muted small me-2">
-            Belum ada foto
-        </span>
-    }
-    @s.Name
-</td>
-                    <td class="small text-secondary">@s.Description</td>
-                    <td class="fw-medium">Rp @string.Format("{0:N0}", s.Price).Replace(",", ".")</td>
-                    <td class="small">@s.EstimatedHours jam</td>
-                    <td>
-                        <form asp-action="ToggleService" method="post" class="d-inline">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="id" value="@s.Id" />
-                            <button type="submit" class="btn btn-sm @(s.IsActive ? "btn-primary" : "btn-outline-secondary") rounded-pill px-3">
-                                @(s.IsActive ? "Aktif" : "Nonaktif")
-                            </button>
-                        </form>
-                    </td>
-                    <td class="pe-4">
-                        <a asp-action="ServiceForm" asp-route-id="@s.Id" class="text-primary text-decoration-none small fw-semibold">✎ Ubah</a>
-                    </td>
+                    <th scope="col">Nama Layanan</th>
+                    <th scope="col">Deskripsi</th>
+                    <th scope="col">Harga</th>
+                    <th scope="col">Estimasi</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Aksi</th>
                 </tr>
-            }
-        </tbody>
-    </table>
-</div>
-<div class="text-muted small mt-2">@Model.Count layanan · @aktif aktif · @nonaktif nonaktif</div>
+            </thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="svc-name">
+                                @if (!string.IsNullOrWhiteSpace(s.ImageUrl))
+                                {
+                                    <img src="@s.ImageUrl" alt="Foto @s.Name" class="svc-photo" />
+                                }
+                                else
+                                {
+                                    <span class="svc-placeholder" title="Belum ada foto">Foto</span>
+                                }
+                                <strong>@s.Name</strong>
+                            </div>
+                        </td>
+                        <td class="svc-description">@s.Description</td>
+                        <td class="svc-nowrap">
+                            Rp @(s.Price.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID")))
+                        </td>
+                        <td class="svc-nowrap">@s.EstimatedHours jam</td>
+                        <td>
+                            <form asp-action="ToggleService" method="post" asp-antiforgery="true" class="svc-status-form">
+                                <input type="hidden" name="id" value="@s.Id" />
 
+                                <button type="submit"
+                                        role="switch"
+                                        aria-label="@($"Status layanan {s.Name}")"
+                                        aria-checked="@(s.IsActive ? "true" : "false")"
+                                        class="svc-switch @(s.IsActive ? "is-active" : "")">
+                                    <span class="svc-switch-track"></span>
+                                    <span>@(s.IsActive ? "Aktif" : "Nonaktif")</span>
+                                </button>
+                            </form>
+                        </td>
+                        <td>
+                            <a asp-action="ServiceForm" asp-route-id="@s.Id" class="svc-edit">✎ Ubah</a>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="svc-empty">Belum ada layanan.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <p class="svc-count">
+        @Model.Count layanan · @aktif aktif · @nonaktif nonaktif
+    </p>
+</div>

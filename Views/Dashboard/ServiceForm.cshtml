@@ -1,99 +1,88 @@
 @model MyKicksBuddy.Models.ServiceModel
-
 @{
     Layout = "_DashboardLayout";
-    ViewData["Title"] = Model.Id == 0
-        ? "Tambah Layanan" : "Ubah Layanan";
+    var isEdit = Model.Id != 0;
+    var hasImage = !string.IsNullOrWhiteSpace(Model.ImageUrl);
+    ViewData["Title"] = isEdit ? "Ubah Layanan" : "Tambah Layanan";
 }
 
-<link rel="stylesheet"
-      href="~/css/owner-reference.css"
-      asp-append-version="true" />
+<link rel="stylesheet" href="~/css/services-a3.css" asp-append-version="true" />
 
-<div class="owner-page">
-    <div class="owner-head">
-        <div>
-            <h1>@ViewData["Title"]</h1>
-            <p>Perubahan layanan akan tampil pada POS.</p>
+<div class="a3-page">
+    <a asp-action="Services" class="a3-back">
+        <span aria-hidden="true">‹</span> Kembali ke Kelola Layanan
+    </a>
+    <header class="a3-head">
+        <h1>@ViewData["Title"]</h1>
+        <p>@(isEdit ? "Perubahan harga hanya berlaku untuk pesanan baru. Pesanan lama tetap memakai harga saat dibuat." : "Tambahkan layanan yang tersedia untuk pelanggan di POS.")</p>
+    </header>
+
+    <form asp-action="ServiceForm" method="post" enctype="multipart/form-data"
+          asp-antiforgery="true" class="a3-card">
+        <div asp-validation-summary="All" class="a3-errors" role="alert"></div>
+        <input type="hidden" asp-for="Id" />
+
+        <div class="a3-field">
+            <label asp-for="Name">Nama Layanan</label>
+            <input asp-for="Name" required maxlength="100" />
+            <span asp-validation-for="Name" class="a3-error"></span>
         </div>
-    </div>
 
-    <form asp-action="ServiceForm"
-          method="post"
-          enctype="multipart/form-data"
-          class="owner-form">
+        <div class="a3-field">
+            <label asp-for="Description">Deskripsi</label>
+            <textarea asp-for="Description" maxlength="255" rows="3"></textarea>
+            <span asp-validation-for="Description" class="a3-error"></span>
+        </div>
 
-        @Html.AntiForgeryToken()
-
-        <div asp-validation-summary="All"
-             class="text-danger"
-             role="alert"></div>
-
-        <input type="hidden" asp-for="Id">
-
-        <label>
-            Nama layanan
-            <input asp-for="Name"
-                   required maxlength="100">
-        </label>
-
-        <label>
-            Deskripsi
-            <textarea asp-for="Description"
-                      maxlength="255"
-                      rows="3"></textarea>
-        </label>
-
-        <label>
-            Harga (Rp)
-            <input asp-for="Price"
-                   type="number"
-                   min="0"
-                   step="100" required>
-        </label>
-
-        <label>
-            Estimasi (jam)
-            <input asp-for="EstimatedHours"
-                   type="number"
-                   min="1" required>
-        </label>
-
-        <label>Gambar layanan</label>
-
-        @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
-        {
-            <div class="mb-3">
-                <img src="@Model.ImageUrl"
-                     alt="Gambar layanan"
-                     style="width:180px;height:110px;
-                            object-fit:cover;border-radius:10px;">
+        <div class="a3-field">
+            <label for="a3-image-file">Gambar Layanan</label>
+            <div class="a3-image-row">
+                <div class="a3-preview-box">
+                    <img id="a3-preview" src="@(hasImage ? Model.ImageUrl : null)"
+                         alt="Pratinjau gambar layanan" hidden="@(!hasImage)" />
+                    <div id="a3-no-image" class="a3-placeholder" hidden="@hasImage">Belum ada foto</div>
+                </div>
+                <div class="a3-image-controls">
+                    <input type="file" name="imageFile" id="a3-image-file"
+                           accept=".jpg,.jpeg,.png,.webp" class="a3-visually-hidden" />
+                    <label for="a3-image-file" class="a3-outline a3-file-label">
+                        @(hasImage ? "Ganti Gambar" : "Unggah Gambar")
+                    </label>
+                    <small>Format JPG, PNG atau WebP, maksimal 2 MB. Gambar ditampilkan pada kartu layanan di POS kasir.</small>
+                    <small id="a3-file-name" class="a3-file-name" aria-live="polite" hidden></small>
+                </div>
             </div>
-        }
+        </div>
 
-        <input type="file"
-               name="imageFile"
-               accept=".jpg,.jpeg,.png,.webp"
-               class="form-control">
+        <div class="a3-grid">
+            <div class="a3-field">
+                <label asp-for="Price">Harga (Rp)</label>
+                <input asp-for="Price" type="number" min="0" step="100" required />
+                <span asp-validation-for="Price" class="a3-error"></span>
+            </div>
+            <div class="a3-field">
+                <label asp-for="EstimatedHours">Estimasi Pengerjaan (jam)</label>
+                <input asp-for="EstimatedHours" type="number" min="1" required />
+                <span asp-validation-for="EstimatedHours" class="a3-error"></span>
+            </div>
+        </div>
 
-        <small class="text-muted">
-            JPG, PNG atau WebP. Maksimal 2 MB.
-            Kosongkan jika tidak ingin mengganti gambar.
-        </small>
-
-        <label>
-            <input asp-for="IsActive" type="checkbox">
-            Aktif
+        <label class="a3-active-row" for="IsActive">
+            <span class="a3-switch">
+                <input asp-for="IsActive" type="checkbox" role="switch" class="a3-visually-hidden" />
+                <span class="a3-track" aria-hidden="true"></span>
+            </span>
+            <span>
+                <strong>Layanan aktif</strong>
+                <small>Matikan untuk menyembunyikan layanan dari POS tanpa menghapus data.</small>
+            </span>
         </label>
 
-        <div class="owner-actions">
-            <a asp-action="Services"
-               class="owner-outline">Batal</a>
-
-            <button type="submit"
-                    class="owner-primary">
-                Simpan Layanan
-            </button>
+        <div class="a3-actions">
+            <a asp-action="Services" class="a3-outline">Batal</a>
+            <button type="submit" class="a3-primary">Simpan Layanan</button>
         </div>
     </form>
 </div>
+
+<script src="~/js/services-a3.js" asp-append-version="true"></script>
