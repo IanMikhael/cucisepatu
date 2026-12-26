@@ -29,6 +29,8 @@
         <div class="payroll-dash-actions">
             <a asp-controller="PayrollDocuments" asp-action="Recap" asp-route-year="@Model.Year" asp-route-month="@Model.Month" asp-route-status="@Model.Filter" class="payroll-outline" title="Unduh rekap periode dan filter status yang sedang ditampilkan">Unduh Rekap PDF</a>
             <a asp-controller="PayrollDocuments" asp-action="History" asp-route-year="@Model.Year" class="payroll-outline">Riwayat Slip</a>
+            <a asp-controller="Employees" asp-action="Index" class="payroll-outline">Data Karyawan</a>
+            <a asp-controller="WorkAssignments" asp-action="Index" class="payroll-outline">Penugasan &amp; Insentif</a>
             <a asp-controller="Attendance" asp-action="Index" asp-route-year="@Model.Year" asp-route-month="@Model.Month" class="payroll-outline">Rekap Absensi</a>
             @if (unprocessed.Count > 0)
             {
