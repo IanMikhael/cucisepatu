@@ -1,0 +1,85 @@
+@model MyKicksBuddy.Models.CashierAccountList
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Kelola Akun Kasir";
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("id-ID");
+    var range = Model.Start.Month == Model.End.Month && Model.Start.Year == Model.End.Year
+        ? $"{Model.Start.Day}–{Model.End.ToString("d MMM", culture)}"
+        : $"{Model.Start.ToString("d MMM", culture)}–{Model.End.ToString("d MMM", culture)}";
+    var active = Model.Accounts.Count(x => x.IsActive);
+}
+
+<link rel="stylesheet" href="~/css/cashier-accounts.css" asp-append-version="true" />
+<div class="ca-page">
+    <header class="ca-head">
+        <div>
+            <h1>Kelola Akun Kasir</h1>
+            <p>Admin (Owner) membuat akun kasir dan mengatur status aktifnya.</p>
+        </div>
+        <a asp-action="Form" class="ca-primary">+ Tambah Kasir</a>
+    </header>
+    <div class="ca-notice">
+        <span aria-hidden="true">ⓘ</span>
+        Akun kasir tidak dihapus agar riwayat transaksi tetap tercatat. Kasir yang berhenti cukup dinonaktifkan sehingga tidak bisa masuk.
+    </div>
+    @if (TempData["CashierNotice"] is string notice)
+    {
+        <div class="ca-success" role="status">@notice</div>
+    }
+    @if (TempData["CashierError"] is string error)
+    {
+        <div class="ca-error" role="alert">@error</div>
+    }
+    <div class="ca-table-wrap">
+        <table class="ca-table">
+            <thead>
+                <tr>
+                    <th scope="col">Nama Kasir</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">No. HP</th>
+                    <th scope="col">Transaksi (@range)</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var account in Model.Accounts)
+                {
+                    <tr>
+                        <td><strong>@account.FullName</strong></td>
+                        <td>@(account.Email ?? "—")</td>
+                        <td>@account.Phone</td>
+                        <td>@account.Transactions</td>
+                        <td>
+                            <form asp-action="Toggle" method="post" asp-antiforgery="true" class="ca-toggle-form">
+                                <input type="hidden" name="id" value="@account.Id" />
+                                <input type="hidden" name="desiredActive" value="@(!account.IsActive ? "true" : "false")" />
+                                <input type="hidden" name="expectedActive" value="@(account.IsActive ? "true" : "false")" />
+                                <button type="submit" role="switch" aria-checked="@(account.IsActive ? "true" : "false")"
+                                        aria-label="@($"Status akun {account.FullName}")" class="ca-toggle @(account.IsActive ? "is-active" : "")">
+                                    <span class="ca-track" aria-hidden="true"></span>
+                                    @(account.IsActive ? "Aktif" : "Nonaktif")
+                                </button>
+                            </form>
+                        </td>
+                        <td>
+                            <div class="ca-row-actions">
+                                <a asp-action="Form" asp-route-id="@account.Id" class="ca-link">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m4 16 13-13 4 4L8 20l-5 1 1-5Z"/><path d="M13 21h8"/></svg>Ubah
+                                </a>
+                                <a asp-action="ResetPassword" asp-route-id="@account.Id" class="ca-link ca-reset-link">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="16" r="4"/><path d="m10 13 11-11m-5 5 3 3m-1-5 3 3"/></svg>Reset Sandi
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Accounts.Count == 0)
+                {
+                    <tr><td colspan="6" class="ca-empty">Belum ada akun kasir.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="ca-count">@Model.Accounts.Count akun kasir · @active aktif · @(Model.Accounts.Count - active) nonaktif</p>
+</div>

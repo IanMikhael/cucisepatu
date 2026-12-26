@@ -1,0 +1,61 @@
+@model MyKicksBuddy.Models.CashierAccountForm
+@{
+    Layout = "_DashboardLayout";
+    var editing = Model.Id != 0;
+    ViewData["Title"] = editing ? "Ubah Akun Kasir" : "Tambah Akun Kasir";
+}
+<link rel="stylesheet" href="~/css/cashier-accounts.css" asp-append-version="true" />
+<div class="ca-page">
+    <a asp-action="Index" class="ca-back">‹ Kembali ke Akun Kasir</a>
+    <header class="ca-head">
+        <div>
+            <h1>@ViewData["Title"]</h1>
+            <p>Akun ini dipakai kasir untuk masuk di halaman Masuk Staf.</p>
+        </div>
+    </header>
+    <form asp-action="Form" method="post" asp-antiforgery="true" class="ca-card">
+        <input type="hidden" asp-for="Id" />
+        <div asp-validation-summary="All" class="ca-error" role="alert"></div>
+        <div class="ca-field">
+            <label asp-for="FullName">Nama Lengkap</label>
+            <input asp-for="FullName" required maxlength="150" autocomplete="off" />
+            <span asp-validation-for="FullName" class="ca-field-error"></span>
+        </div>
+        <div class="ca-form-grid">
+            <div class="ca-field">
+                <label asp-for="Email">Email</label>
+                <input asp-for="Email" type="email" required maxlength="150" autocomplete="off" />
+                <span asp-validation-for="Email" class="ca-field-error"></span>
+            </div>
+            <div class="ca-field">
+                <label asp-for="Phone">No. HP</label>
+                <input asp-for="Phone" type="tel" required maxlength="20" autocomplete="off" />
+                <span asp-validation-for="Phone" class="ca-field-error"></span>
+            </div>
+        </div>
+        @if (!editing)
+        {
+            <div class="ca-field">
+                <label for="Password">Kata Sandi Awal</label>
+                <input name="Password" id="Password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" />
+                <small>Minimal 8 karakter. Sampaikan kata sandi awal kepada kasir secara pribadi.</small>
+                <span asp-validation-for="Password" class="ca-field-error"></span>
+            </div>
+        }
+        <div class="ca-role">
+            <div><small>Peran</small><strong>Kasir</strong></div>
+            <span>Tetap</span>
+        </div>
+        <label class="ca-active-row" for="IsActive">
+            <span class="ca-switch">
+                <input asp-for="IsActive" type="checkbox" role="switch" class="ca-visually-hidden" />
+                <span class="ca-track" aria-hidden="true"></span>
+            </span>
+            <span><strong>Akun aktif</strong><small>Matikan untuk mencabut akses masuk tanpa menghapus data.</small></span>
+        </label>
+        <div class="ca-actions">
+            <a asp-action="Index" class="ca-outline">Batal</a>
+            <button type="submit" class="ca-primary">Simpan Akun</button>
+        </div>
+    </form>
+</div>
