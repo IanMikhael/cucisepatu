@@ -90,3 +90,18 @@
 .pos-dialog .pos-dialog-actions { justify-content:flex-end; margin-top:16px; }
 .pos-dialog .pos-dialog-actions .pos-primary,.pos-dialog .pos-dialog-actions .pos-outline { width:auto; }
 @media(max-width:420px) { .pos-dialog { padding:20px; } .pos-dialog .pos-dialog-actions { flex-wrap:wrap; } }
+
+/* AK3c — store QRIS payment confirmation (shared by owner and cashier). */
+.pos-qris-dialog { width:min(440px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow-y:auto; }
+.pos-qris-dialog .pos-dialog-head h2 { font-size:20px; }
+.pos-qris-total { text-align:center; background:var(--pos-blue-soft); border-radius:12px; padding:14px 12px; margin:14px 0; }
+.pos-qris-total span { display:block; color:var(--pos-muted); font-size:12px; }
+.pos-qris-total strong { display:block; color:var(--pos-blue); font-size:26px; font-weight:750; overflow-wrap:anywhere; }
+.pos-qris-image-area { display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px; }
+.pos-qris-image { display:block; width:min(206px,100%); height:auto; object-fit:contain; border:1px solid var(--pos-border); border-radius:12px; background:white; padding:8px; }
+.pos-qris-image-area .pos-muted { font-size:11px; margin:0; }
+.pos-qris-fallback { width:100%; font-size:13px; padding:20px 12px; color:var(--pos-muted); border:1px dashed var(--pos-border); border-radius:12px; margin:0; }
+.pos-qris-status { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:18px; color:var(--pos-muted); font-size:13px; }
+.pos-qris-status strong { background:#fce9e8; color:#b42318; padding:5px 10px; border-radius:999px; font-size:12px; font-weight:650; }
+.pos-qris-actions { display:grid; gap:12px; margin-top:16px; }
+.pos-qris-dialog .pos-note { margin-top:12px; }

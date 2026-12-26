@@ -15,6 +15,8 @@
     let searchTimer;
     let duplicate = null;
     let submitting = false;
+    const qrisDialog = get('qrisDialog');
+    let quotedQrisCents = null;
 
     const cards = Array.from(form.querySelectorAll('[data-service-id]')).map(card => ({
         card,
@@ -107,6 +109,7 @@
         get('qrisFields').hidden = cash;
         get('qrisConfirmed').disabled = cash;
         get('qrisConfirmed').checked = false;
+        get('qrisQuotedCents').value = '';
         showError('');
         updateChange();
     }
@@ -268,6 +271,50 @@
         }
     });
 
+    function openQrisDialog() {
+        quotedQrisCents = totalCents;
+        get('qrisQuotedCents').value = '';
+        get('qrisConfirmed').checked = false;
+        get('qrisCustomer').textContent = 'Transaksi baru · ' + get('customerName').textContent;
+        get('qrisTotal').textContent = money(totalCents / 100);
+        showError('', get('qrisModalError'));
+        qrisDialog.showModal();
+        get('closeQrisDialog').focus();
+    }
+
+    get('closeQrisDialog').addEventListener('click', () => qrisDialog.close());
+    const qrisImage = get('qrisStoreImage');
+    if (qrisImage) {
+        const imageFailed = () => {
+            qrisImage.hidden = true;
+            get('qrisImageFallback').hidden = false;
+        };
+        qrisImage.addEventListener('error', imageFailed);
+        if (qrisImage.complete && qrisImage.naturalWidth === 0) imageFailed();
+    }
+
+    function finishQris(isPaid) {
+        if (submitting || !qrisDialog.open) return;
+        updateOrder();
+        if (get('paymentMethodInput').value !== 'qris_toko' ||
+            customerId.value === '0' || !cards.some(item => item.quantity > 0) ||
+            totalCents !== quotedQrisCents) {
+            showError('Data transaksi berubah. Tutup modal dan periksa ulang transaksi.', get('qrisModalError'));
+            return;
+        }
+        get('qrisConfirmed').checked = isPaid;
+        get('qrisQuotedCents').value = isPaid ? String(quotedQrisCents) : '';
+        qrisDialog.close();
+        form.requestSubmit(get(isPaid ? 'savePaid' : 'saveUnpaid'));
+        if (!submitting) {
+            get('qrisConfirmed').checked = false;
+            get('qrisQuotedCents').value = '';
+        }
+    }
+
+    get('confirmQrisPaid').addEventListener('click', () => finishQris(true));
+    get('confirmQrisUnpaid').addEventListener('click', () => finishQris(false));
+
     form.addEventListener('submit', event => {
         if (submitting) { event.preventDefault(); return; }
         const action = event.submitter?.value ?? 'lunas';
@@ -283,7 +330,14 @@
             if (!value || !Number.isFinite(amount) || Math.round(amount * 100) < totalCents)
                 error = 'Uang diterima harus minimal sebesar total transaksi.';
         } else if (action === 'lunas' && method === 'qris_toko' && !get('qrisConfirmed').checked) {
-            error = 'Konfirmasi bahwa dana QRIS sudah masuk ke toko.';
+            event.preventDefault();
+            showError('');
+            if (!qrisDialog.open) openQrisDialog();
+            return;
+        }
+        if (action !== 'lunas' || method !== 'qris_toko') {
+            get('qrisConfirmed').checked = false;
+            get('qrisQuotedCents').value = '';
         }
         if (error) {
             event.preventDefault();
@@ -298,7 +352,12 @@
         showError('');
     });
 
-    window.addEventListener('pageshow', () => { submitting = false; });
+    window.addEventListener('pageshow', () => {
+        submitting = false;
+        get('qrisConfirmed').checked = false;
+        get('qrisQuotedCents').value = '';
+        if (qrisDialog.open) qrisDialog.close();
+    });
     selectMethod('tunai');
     updateOrder();
 })();

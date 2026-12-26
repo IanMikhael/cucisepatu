@@ -155,7 +155,8 @@ public class PosController : Controller
         decimal? amountReceived,
         string? itemsJson,
         string? shoeDescription,
-        bool qrisConfirmed = false)
+        bool qrisConfirmed = false,
+        long? qrisQuotedCents = null)
     {
         IActionResult Fail(string message)
         {
@@ -207,8 +208,9 @@ public class PosController : Controller
             return Fail("Layanan duplikat tidak valid.");
 
         var isPaid = paymentAction == "lunas";
-        if (isPaid && paymentMethod == "qris_toko" && !qrisConfirmed)
-            return Fail("Konfirmasi bahwa dana QRIS sudah diterima toko.");
+        if (isPaid && paymentMethod == "qris_toko" &&
+            (!qrisConfirmed || qrisQuotedCents is null || qrisQuotedCents.Value < 0))
+            return Fail("Konfirmasi nominal dan dana QRIS yang diterima toko terlebih dahulu.");
 
         using var conn = _db.CreateConnection();
         conn.Open();
@@ -238,6 +240,12 @@ public class PosController : Controller
             const decimal maxAmount = 9999999999.99m;
             if (total > maxAmount)
                 return Fail("Total transaksi melebihi batas yang didukung.");
+
+            // Do not mark QRIS as paid when the confirmed display total no longer
+            // matches the current authoritative service prices.
+            if (isPaid && paymentMethod == "qris_toko" &&
+                total * 100m != qrisQuotedCents!.Value)
+                return Fail("Total layanan berubah. Jangan bayar ulang; periksa dana QRIS yang sudah diterima bersama petugas toko.");
 
             decimal? received = null;
             decimal? change = null;

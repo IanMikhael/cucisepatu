@@ -1,9 +1,11 @@
 @using System.Globalization
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment StoreEnvironment
 @{
     Layout = "_DashboardLayout";
     ViewData["Title"] = "Transaksi Baru (POS)";
     var services = ViewBag.Services as List<MyKicksBuddy.Models.ServiceModel> ?? new();
     var rupiah = CultureInfo.GetCultureInfo("id-ID");
+    var hasQrisImage = StoreEnvironment.WebRootFileProvider.GetFileInfo("images/qris-toko.png").Exists;
 }
 
 <link rel="stylesheet" href="~/css/pos-k3.css" asp-append-version="true" />
@@ -27,6 +29,7 @@
         <input type="hidden" name="paymentMethod" id="paymentMethodInput" value="tunai" />
         <input type="hidden" name="itemsJson" id="itemsJsonInput" value="[]" />
         <input type="hidden" name="paymentAction" id="paymentActionInput" value="lunas" />
+        <input type="hidden" name="qrisQuotedCents" id="qrisQuotedCents" value="" />
 
         <div class="pos-grid">
             <div class="pos-column">
@@ -137,11 +140,8 @@
                         </div>
                     </div>
                     <div id="qrisFields" hidden>
-                        <p class="pos-muted">Gunakan QRIS statis resmi yang tersedia di toko.</p>
-                        <div class="pos-check">
-                            <input id="qrisConfirmed" name="qrisConfirmed" type="checkbox" value="true" disabled />
-                            <label for="qrisConfirmed">Dana sudah diterima di rekening QRIS toko.</label>
-                        </div>
+                        <p class="pos-muted">Buka konfirmasi pembayaran untuk melihat total dan QRIS toko. Konfirmasi hanya setelah dana diterima.</p>
+                        <input id="qrisConfirmed" name="qrisConfirmed" type="checkbox" value="true" disabled hidden />
                     </div>
                     <div class="pos-note">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg>
@@ -160,6 +160,44 @@
             </aside>
         </div>
     </form>
+
+    <dialog id="qrisDialog" class="pos-dialog pos-qris-dialog" aria-labelledby="qris-dialog-title">
+        <div class="pos-dialog-head">
+            <h2 id="qris-dialog-title">Pembayaran QRIS Toko</h2>
+            <button id="closeQrisDialog" type="button" class="pos-dialog-close" aria-label="Tutup">×</button>
+        </div>
+        <p id="qrisCustomer" class="pos-muted">Transaksi baru</p>
+        <div class="pos-qris-total">
+            <span>Total yang harus dibayar</span>
+            <strong id="qrisTotal">Rp 0</strong>
+        </div>
+        <div class="pos-qris-image-area">
+            @if (hasQrisImage)
+            {
+                <img id="qrisStoreImage" class="pos-qris-image" src="~/images/qris-toko.png"
+                     asp-append-version="true" alt="QRIS resmi MyKicksBuddy" />
+                <p id="qrisImageFallback" class="pos-qris-fallback" hidden>QRIS digital tidak dapat dimuat. Gunakan QRIS fisik resmi toko.</p>
+            }
+            else
+            {
+                <p class="pos-qris-fallback">QRIS digital belum tersedia. Gunakan QRIS fisik resmi toko untuk pembayaran.</p>
+            }
+            <span class="pos-muted">QRIS statis MyKicksBuddy</span>
+        </div>
+        <div class="pos-qris-status">
+            <span>Status pembayaran</span>
+            <strong>Belum Bayar</strong>
+        </div>
+        <div class="pos-note">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg>
+            <span>Pelanggan memindai QRIS resmi toko. Staf menekan Konfirmasi Lunas hanya setelah memeriksa nominal dan dana masuk. Tanpa payment gateway.</span>
+        </div>
+        <div id="qrisModalError" class="pos-error" role="alert" hidden></div>
+        <div class="pos-qris-actions">
+            <button id="confirmQrisPaid" type="button" class="pos-primary">Konfirmasi Lunas</button>
+            <button id="confirmQrisUnpaid" type="button" class="pos-outline">Belum Masuk, Simpan sebagai Belum Bayar</button>
+        </div>
+    </dialog>
 
     <dialog id="customerDialog" class="pos-dialog" aria-labelledby="new-customer-title">
         <form id="customerForm">
