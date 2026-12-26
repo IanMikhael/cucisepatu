@@ -58,6 +58,14 @@ public sealed class CashierOrderRow
 public sealed class StaffOrderQueueViewModel
 {
     public IReadOnlyList<CashierOrderRow> Orders { get; init; } = Array.Empty<CashierOrderRow>();
-    public int Page { get; init; }
+    public string Search { get; init; } = "";
+    public string StatusFilter { get; init; } = "all";
+    public long TotalCount { get; init; }
+    public int PageSize { get; init; } = 6;
+    public int Page { get; init; } = 1;
+    public int TotalPages { get; init; } = 1;
     public bool HasNext { get; init; }
+
+    public long FirstItem => Orders.Count == 0 ? 0 : ((long)Page - 1) * PageSize + 1;
+    public long LastItem => Orders.Count == 0 ? 0 : FirstItem + Orders.Count - 1;
 }

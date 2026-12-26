@@ -1,26 +1,260 @@
-@model MyKicksBuddy.Models.CashierOrderRow
+@model MyKicksBuddy.Models.StaffOrderDetailViewModel
+@using MyKicksBuddy.Models
 @using System.Globalization
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment StoreEnvironment
 @{
     Layout = "_DashboardLayout";
     ViewData["Title"] = "Detail Pesanan";
     var culture = CultureInfo.GetCultureInfo("id-ID");
+    string Money(decimal value) => "Rp " + value.ToString(value == decimal.Truncate(value) ? "N0" : "N2", culture);
+    string DateLabel(DateTime value) => value.ToString("d MMM yyyy, HH.mm", culture);
+    var next = Model.NextStatus;
+    var descriptions = Model.Items.Select(i => (i.ShoeDescription ?? "").Trim()).ToList();
+    var commonDescription = descriptions.Count > 0 && descriptions.Distinct().Count() == 1
+        ? descriptions[0] : "";
+    var showCommonDescription = !string.IsNullOrWhiteSpace(commonDescription) && commonDescription != "-";
+    var canSaveStatus = Model.IsActive && (next != "selesai" || Model.IsPaid);
+    var hasQrisImage = StoreEnvironment.WebRootFileProvider.GetFileInfo("images/qris-toko.png").Exists;
+    var cents = (Model.Total * 100m).ToString("0", CultureInfo.InvariantCulture);
 }
 <link rel="stylesheet" href="~/css/cashier-dashboard.css" asp-append-version="true" />
-<div class="k2-page">
-    <header class="k2-header">
+<link rel="stylesheet" href="~/css/order-detail-ak6.css" asp-append-version="true" />
+
+<div class="k2-page ak6-page">
+    <a class="ak6-back" asp-controller="Dashboard" asp-action="OrderQueue">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        Kembali ke Daftar Pesanan
+    </a>
+
+    <header class="ak6-header">
         <div>
-            <h1>Detail Pesanan</h1>
-            <p>@Model.OrderCode · @Model.CreatedAt.ToString("d MMM yyyy, HH:mm", culture)</p>
+            <h1>@Model.OrderCode</h1>
+            <p>@Model.CustomerName · @Model.CustomerPhone · dibuat @DateLabel(Model.CreatedAt) oleh @Model.HandlerName</p>
         </div>
-        <a class="k2-secondary" asp-controller="Dashboard" asp-action="OrderQueue">Kembali ke daftar</a>
+        <div class="ak6-badges">
+            <span class="k2-badge @Model.StatusClass">@Model.StatusLabel</span>
+            <span class="k2-badge @Model.PaymentClass">@Model.PaymentLabel</span>
+        </div>
     </header>
-    <section class="k2-detail">
-        <dl>
-            <div><dt>Pelanggan</dt><dd>@Model.CustomerName</dd></div>
-            <div><dt>Layanan</dt><dd>@Model.ServiceSummary</dd></div>
-            <div><dt>Status pesanan</dt><dd><span class="k2-badge @Model.StatusClass">@Model.StatusLabel</span></dd></div>
-            <div><dt>Pembayaran</dt><dd><span class="k2-badge @Model.PaymentClass">@Model.PaymentLabel</span></dd></div>
-            <div><dt>Total transaksi</dt><dd>Rp @Model.Total.ToString("N0", culture)</dd></div>
-        </dl>
-    </section>
+
+    @if (TempData["OrderSuccess"] is string success)
+    {
+        <div class="ak6-alert ak6-success" role="status">@success</div>
+    }
+    @if (TempData["OrderError"] is string error)
+    {
+        <div class="ak6-alert ak6-warning" role="alert">@error</div>
+    }
+
+    <div class="ak6-grid">
+        <div class="ak6-column">
+            <section class="ak6-card">
+                <h2>Rincian Layanan</h2>
+                @foreach (var item in Model.Items)
+                {
+                    var description = (item.ShoeDescription ?? "").Trim();
+                    <div class="ak6-service">
+                        <div class="ak6-row">
+                            <span>@item.ServiceName × @item.Quantity</span>
+                            <strong>@Money(item.Subtotal)</strong>
+                        </div>
+                        @if (!showCommonDescription && !string.IsNullOrWhiteSpace(description) && description != "-")
+                        {
+                            <p class="ak6-description">Keterangan sepatu: @description</p>
+                        }
+                    </div>
+                }
+                @if (Model.Items.Count == 0)
+                {
+                    <p class="ak6-muted">Rincian layanan belum tersedia.</p>
+                }
+                @if (showCommonDescription)
+                {
+                    <p class="ak6-description">Keterangan sepatu: @commonDescription</p>
+                }
+                <div class="ak6-row ak6-total">
+                    <span>Total</span>
+                    <strong>@Money(Model.Total)</strong>
+                </div>
+            </section>
+            <section class="ak6-card ak6-history-card">
+                <h2>Riwayat Status</h2>
+                @if (Model.History.Count == 0)
+                {
+                    <p class="ak6-muted">Belum ada riwayat status yang tercatat.</p>
+                }
+                else
+                {
+                    <ol class="ak6-timeline">
+                        @foreach (var entry in Model.History)
+                        {
+                            var actor = entry.ActorName + (string.IsNullOrEmpty(entry.ActorRoleLabel) ? "" : " (" + entry.ActorRoleLabel + ")");
+                            <li>
+                                <span class="ak6-timeline-marker" aria-hidden="true">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>
+                                </span>
+                                <div class="ak6-history-content">
+                                    <strong>@StaffOrderWorkflow.Label(entry.Status)</strong>
+                                    <small>@DateLabel(entry.CreatedAt) · oleh @actor</small>
+                                    @if (!string.IsNullOrWhiteSpace(entry.Note) && entry.Status != "diterima")
+                                    {
+                                        <p class="ak6-history-note">@entry.Note</p>
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ol>
+                }
+            </section>
+        </div>
+
+        <div class="ak6-column">
+            <section class="ak6-card">
+                <h2>Ubah Status Pesanan</h2>
+                <p class="ak6-current">Status sekarang: @Model.StatusLabel</p>
+                @if (Model.IsActive)
+                {
+                    <form asp-controller="Dashboard" asp-action="UpdateOrderStatus" method="post" asp-antiforgery="true" id="ak6-status-form">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="expectedStatus" value="@Model.Status" />
+                        <fieldset class="ak6-status-options">
+                            <legend class="visually-hidden">Pilih status pesanan</legend>
+                            @if (next is not null && next != "selesai")
+                            {
+                                <label class="ak6-option">
+                                    <input type="radio" name="newStatus" value="@next" checked required />
+                                    <span>
+                                        <strong>@StaffOrderWorkflow.Label(next)</strong>
+                                        <small>@StaffOrderWorkflow.Description(next)</small>
+                                    </span>
+                                </label>
+                            }
+                            <label class="ak6-option @(!Model.IsPaid ? "ak6-locked" : "")">
+                                @if (Model.IsPaid)
+                                {
+                                    <input type="radio" name="newStatus" value="selesai" checked="@(next == "selesai")" required />
+                                }
+                                else
+                                {
+                                    <svg class="ak6-lock-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg>
+                                    <input type="radio" name="newStatus" value="selesai" disabled hidden />
+                                }
+                                <span>
+                                    <strong>Selesai</strong>
+                                    <small>@(Model.IsPaid ? "Sepatu sudah diambil pelanggan" : "Terkunci sampai pembayaran Lunas")</small>
+                                </span>
+                            </label>
+                        </fieldset>
+                        @if (!Model.IsPaid)
+                        {
+                            <div class="ak6-unpaid-warning" role="note">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v1"/></svg>
+                                <span>Status Selesai belum dapat dipilih karena pembayaran masih Belum Bayar. Konfirmasi pembayaran terlebih dahulu.</span>
+                            </div>
+                        }
+                        <label class="ak6-label" for="ak6-note">Catatan (opsional)</label>
+                        <input class="ak6-field" id="ak6-note" name="note" maxlength="255" placeholder="Tambahkan catatan" disabled="@(!canSaveStatus)" />
+                        <button type="submit" class="ak6-primary" id="ak6-save-status" disabled="@(!canSaveStatus)">Simpan Status</button>
+                        @if (Model.IsPaid)
+                        {
+                            <p class="ak6-help">Status Selesai hanya bisa dipilih jika pembayaran sudah Lunas.</p>
+                        }
+                    </form>
+                }
+                else
+                {
+                    <p class="ak6-help">Pesanan ini sudah tidak dapat diubah statusnya.</p>
+                }
+            </section>
+
+            <section class="ak6-card ak6-payment-card">
+                <h2>Pembayaran</h2>
+                <dl class="ak6-payment-data">
+                    <div><dt>Metode</dt><dd>@Model.MethodLabel</dd></div>
+                    <div><dt>Nominal</dt><dd>@Money(Model.Total)</dd></div>
+                    <div><dt>Status</dt><dd><span class="k2-badge @Model.PaymentClass">@Model.PaymentLabel</span></dd></div>
+                    @if (Model.IsPaid)
+                    {
+                        <div><dt>Dikonfirmasi</dt><dd title="@(Model.ConfirmedByName ?? "")">@(Model.ConfirmedAt.HasValue ? DateLabel(Model.ConfirmedAt.Value) : "Belum tercatat")</dd></div>
+                    }
+                </dl>
+                @if (Model.CanConfirmPayment)
+                {
+                    <button id="ak6-open-payment" type="button" class="ak6-primary">Konfirmasi Pembayaran</button>
+                }
+                else if (Model.IsPaid)
+                {
+                    <a class="ak6-outline" asp-controller="Pos" asp-action="Receipt" asp-route-id="@Model.Id" asp-route-reprint="true">Cetak Ulang Resi</a>
+                }
+            </section>
+        </div>
+    </div>
+
+    @if (Model.CanConfirmPayment)
+    {
+        <dialog id="ak6-payment-dialog" class="ak6-dialog" aria-labelledby="ak6-dialog-title">
+            <form asp-controller="Dashboard" asp-action="ConfirmOrderPayment" method="post" asp-antiforgery="true" id="ak6-payment-form" data-cents="@cents">
+                <input type="hidden" name="id" value="@Model.Id"/>
+                <input type="hidden" name="quotedCents" value="@cents"/>
+                <div class="ak6-dialog-head">
+                    <div>
+                        <h2 id="ak6-dialog-title">Konfirmasi Pembayaran</h2>
+                        <p>@Model.OrderCode · @Model.CustomerName</p>
+                    </div>
+                    <button type="button" class="ak6-close" id="ak6-close-payment" aria-label="Tutup">×</button>
+                </div>
+                <div class="ak6-dialog-total">
+                    <span>Total yang harus dibayar</span>
+                    <strong>@Money(Model.Total)</strong>
+                </div>
+                <fieldset class="ak6-payment-methods">
+                    <legend>Metode Pembayaran</legend>
+                    <div class="ak6-method-grid">
+                        <label class="ak6-method">
+                            <input class="visually-hidden" type="radio" name="method" value="tunai" checked required />
+                            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+                            Tunai
+                        </label>
+                        <label class="ak6-method">
+                            <input class="visually-hidden" type="radio" name="method" value="qris_toko" required />
+                            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v7h-7"/></svg>
+                            QRIS Toko
+                        </label>
+                    </div>
+                </fieldset>
+                <div id="ak6-cash-fields">
+                    <label class="ak6-label" for="ak6-received">Uang diterima</label>
+                    <div class="ak6-cash-input">
+                        <span>Rp</span><input id="ak6-received" name="amountReceived" type="number" min="0" max="9999999999.99" step="0.01" inputmode="decimal" required />
+                    </div>
+                    <div class="ak6-row ak6-change"><span>Kembalian</span><strong id="ak6-change">Rp 0</strong></div>
+                </div>
+                <div id="ak6-qris-fields" hidden>
+                    @if (hasQrisImage)
+                    {
+                        <img id="ak6-qris-image" class="ak6-qris-image" src="~/images/qris-toko.png" asp-append-version="true" alt="QRIS resmi MyKicksBuddy"/>
+                        <p id="ak6-qris-fallback" class="ak6-help" hidden>Gunakan QRIS fisik resmi toko.</p>
+                    }
+                    else
+                    {
+                        <p class="ak6-help">QRIS digital belum tersedia. Gunakan QRIS fisik resmi toko.</p>
+                    }
+                    <label class="ak6-qris-check">
+                        <input id="ak6-qris-confirmed" type="checkbox" name="qrisConfirmed" value="true" disabled />
+                        <span>Nominal sesuai dan dana QRIS sudah diterima di rekening toko.</span>
+                    </label>
+                </div>
+                <div class="ak6-info">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg>
+                    <span>Konfirmasi dicatat atas nama staf yang sedang masuk beserta waktunya.</span>
+                </div>
+                <div id="ak6-payment-error" class="ak6-unpaid-warning" role="alert" hidden></div>
+                <div class="ak6-dialog-actions">
+                    <button type="button" id="ak6-cancel-payment" class="ak6-outline">Batal</button>
+                    <button type="submit" id="ak6-confirm-payment" class="ak6-primary">Konfirmasi Lunas</button>
+                </div>
+            </form>
+        </dialog>
+    }
 </div>
+<script src="~/js/order-detail-ak6.js" asp-append-version="true" defer></script>

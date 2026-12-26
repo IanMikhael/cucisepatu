@@ -6,6 +6,7 @@
 
     string paymentStatus = order.PaymentStatus?.ToString() ?? "belum_bayar";
     bool isPaid = paymentStatus == "lunas";
+    bool isReprint = ViewBag.Reprint is bool printAgain && printAgain;
     bool isExpired = paymentStatus == "expired";
     string orderStatus = order.Status?.ToString() ?? "";
     string statusLabel = orderStatus switch
@@ -181,7 +182,7 @@
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
     <div>
         <div class="fw-bold" style="font-size: 14.5px;">
-            @(isExpired ? $"Transaksi {order.OrderCode} kedaluwarsa" : $"Transaksi {order.OrderCode} berhasil disimpan")
+            @(isExpired ? $"Transaksi {order.OrderCode} kedaluwarsa" : isReprint ? $"Resi transaksi {order.OrderCode}" : $"Transaksi {order.OrderCode} berhasil disimpan")
         </div>
         <div style="font-size: 12.5px;">@bannerSubtitle</div>
     </div>
@@ -291,7 +292,14 @@
             Cetak Resi
         </button>
         <a asp-controller="Pos" asp-action="Index" class="btn-next-outline mb-2">Transaksi Baru</a>
-        <a asp-controller="Dashboard" asp-action="OrderQueue" class="btn-next-outline mb-3">Lihat Daftar Pesanan</a>
+        @if (isReprint)
+        {
+            <a asp-controller="Dashboard" asp-action="OrderDetail" asp-route-id="@Convert.ToString((object)order.Id, System.Globalization.CultureInfo.InvariantCulture)" class="btn-next-outline mb-3">Kembali ke Detail Pesanan</a>
+        }
+        else
+        {
+            <a asp-controller="Dashboard" asp-action="OrderQueue" class="btn-next-outline mb-3">Lihat Daftar Pesanan</a>
+        }
 
         <div class="info-note-box">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="flex-shrink-0 mt-1"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
@@ -411,3 +419,12 @@
 </div>
 
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+@if (isReprint)
+{
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const modal = document.getElementById('printReceiptModal');
+            if (modal && window.bootstrap) bootstrap.Modal.getOrCreateInstance(modal).show();
+        });
+    </script>
+}

@@ -1,27 +1,135 @@
 @model MyKicksBuddy.Models.StaffOrderQueueViewModel
+@using System.Globalization
 @{
     Layout = "_DashboardLayout";
     ViewData["Title"] = "Daftar Pesanan";
+    var culture = CultureInfo.GetCultureInfo("id-ID");
+    var filters = new[]
+    {
+        (Value: "all", Label: "Semua"),
+        (Value: "diterima", Label: "Diterima"),
+        (Value: "dicuci", Label: "Dicuci"),
+        (Value: "siap_diambil", Label: "Siap Diambil"),
+        (Value: "selesai", Label: "Selesai")
+    };
 }
 <link rel="stylesheet" href="~/css/cashier-dashboard.css" asp-append-version="true" />
-<div class="k2-page">
+<link rel="stylesheet" href="~/css/order-management.css" asp-append-version="true" />
+
+<div class="k2-page ak5-page">
     <header class="k2-header">
         <div>
             <h1>Daftar Pesanan</h1>
-            <p>Daftar transaksi yang tercatat di MyKicksBuddy.</p>
+            <p>Cari, saring, dan buka detail pesanan untuk memperbarui status.</p>
         </div>
         <a class="k2-primary" asp-controller="Pos" asp-action="Index">+ Transaksi Baru</a>
     </header>
-    @await Html.PartialAsync("_StaffOrderTable", Model.Orders)
-    <nav class="k2-pagination" aria-label="Halaman daftar pesanan">
-        @if (Model.Page > 1)
+
+    <form asp-controller="Dashboard" asp-action="OrderQueue" method="get" class="ak5-toolbar" role="search">
+        <div class="ak5-search">
+            <button class="ak5-search-submit" type="submit" name="status" value="@Model.StatusFilter" aria-label="Cari pesanan" title="Cari pesanan">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/>
+                </svg>
+            </button>
+            <input type="search" name="q" value="@Model.Search" maxlength="150" placeholder="Cari no. resi atau nama pelanggan" aria-label="Cari nomor resi atau nama pelanggan" autocomplete="off" />
+            @if (!string.IsNullOrEmpty(Model.Search))
+            {
+                <a class="ak5-clear" asp-action="OrderQueue" asp-route-status="@Model.StatusFilter" aria-label="Hapus pencarian" title="Hapus pencarian">×</a>
+            }
+        </div>
+        <div class="ak5-filters" role="group" aria-label="Filter status pesanan">
+            @foreach (var filter in filters)
+            {
+                <button type="submit" name="status" value="@filter.Value"
+                        class="ak5-filter @(Model.StatusFilter == filter.Value ? "is-selected" : "")"
+                        aria-pressed="@(Model.StatusFilter == filter.Value ? "true" : "false")">
+                    @filter.Label
+                </button>
+            }
+        </div>
+    </form>
+
+    <div class="k2-table-wrap ak5-table-wrap" tabindex="0" role="region" aria-label="Tabel daftar pesanan">
+        <table class="k2-table ak5-table">
+            <thead>
+                <tr>
+                    <th scope="col">No. Resi</th>
+                    <th scope="col">Pelanggan</th>
+                    <th scope="col">Tanggal</th>
+                    <th scope="col">Layanan</th>
+                    <th scope="col">Total</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Pembayaran</th>
+                    <th scope="col">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Orders)
+                {
+                    <tr>
+                        <td class="ak5-code">@item.OrderCode</td>
+                        <td>@item.CustomerName</td>
+                        <td class="ak5-date">@item.CreatedAt.ToString("d MMM yyyy", culture)</td>
+                        <td class="ak5-service">@item.ServiceSummary.Replace(" x ", " × ")</td>
+                        <td class="ak5-money">Rp @(item.Total.ToString(item.Total == decimal.Truncate(item.Total) ? "N0" : "N2", culture))</td>
+                        <td><span class="k2-badge @item.StatusClass">@item.StatusLabel</span></td>
+                        <td><span class="k2-badge @item.PaymentClass">@item.PaymentLabel</span></td>
+                        <td><a asp-controller="Dashboard" asp-action="OrderDetail" asp-route-id="@item.Id" aria-label="Detail pesanan @item.OrderCode">Detail</a></td>
+                    </tr>
+                }
+                @if (Model.Orders.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="k2-empty">
+                            @if (string.IsNullOrEmpty(Model.Search) && Model.StatusFilter == "all")
+                            {
+                                <span>Belum ada pesanan untuk ditampilkan.</span>
+                            }
+                            else
+                            {
+                                <span>Tidak ada pesanan yang sesuai dengan pencarian atau filter.</span>
+                                <a class="ak5-empty-reset" asp-action="OrderQueue">Tampilkan semua pesanan</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="ak5-footer">
+        <p class="ak5-count">
+            @if (Model.Orders.Count == 0)
+            {
+                <span>Menampilkan 0 dari @Model.TotalCount.ToString("N0", culture) pesanan</span>
+            }
+            else
+            {
+                <span>Menampilkan @(Model.FirstItem)–@(Model.LastItem) dari @Model.TotalCount.ToString("N0", culture) pesanan</span>
+            }
+        </p>
+        @if (Model.TotalPages > 1)
         {
-            <a asp-action="OrderQueue" asp-route-page="@(Model.Page - 1)">Sebelumnya</a>
+            <nav class="ak5-pagination" aria-label="Halaman daftar pesanan">
+                @if (Model.Page > 1)
+                {
+                    <a asp-action="OrderQueue" asp-route-q="@Model.Search" asp-route-status="@Model.StatusFilter" asp-route-page="@(Model.Page - 1)" aria-label="Halaman sebelumnya">Sebelumnya</a>
+                }
+                else
+                {
+                    <span class="ak5-page-disabled" aria-disabled="true">Sebelumnya</span>
+                }
+                <span class="ak5-page-number" aria-current="page">@(Model.Page) / @Model.TotalPages</span>
+                @if (Model.HasNext)
+                {
+                    <a asp-action="OrderQueue" asp-route-q="@Model.Search" asp-route-status="@Model.StatusFilter" asp-route-page="@(Model.Page + 1)" aria-label="Halaman berikutnya">Berikutnya</a>
+                }
+                else
+                {
+                    <span class="ak5-page-disabled" aria-disabled="true">Berikutnya</span>
+                }
+            </nav>
         }
-        <span>Halaman @Model.Page</span>
-        @if (Model.HasNext)
-        {
-            <a asp-action="OrderQueue" asp-route-page="@(Model.Page + 1)">Berikutnya</a>
-        }
-    </nav>
+    </div>
 </div>

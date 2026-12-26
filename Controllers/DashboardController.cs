@@ -107,34 +107,270 @@ public class DashboardController : Controller
         return View("Cashier", model);
     }
 
-    // Read-only navigation for K2; write actions belong to the order-management module.
+    // AK5/K5: shared order list for owner and cashier.
     [HttpGet]
-    public async Task<IActionResult> OrderQueue(int page = 1)
+    public async Task<IActionResult> OrderQueue(string? q = null, string? status = null, int page = 1)
     {
-        const int pageSize = 25;
-        page = Math.Clamp(page, 1, 100000);
+        const int pageSize = 6;
+        var search = (q ?? "").Trim();
+        if (search.Length > 150)
+            search = search[..150];
+
+        var filter = (status ?? "all").Trim().ToLowerInvariant();
+        if (filter is not ("all" or "diterima" or "dicuci" or "siap_diambil" or "selesai"))
+            filter = "all";
+
+        // Use literal substring search and bound parameters, not wildcard interpolation.
+        const string where = @"
+            WHERE (@Status = 'all' OR o.status = @Status)
+              AND (@Search = ''
+                   OR LOCATE(LOWER(@Search), LOWER(o.order_code)) > 0
+                   OR LOCATE(LOWER(@Search), LOWER(COALESCE(c.full_name, ''))) > 0)";
+
         using var conn = _db.CreateConnection();
+        var total = await conn.ExecuteScalarAsync<long>(
+            @"SELECT COUNT(*) FROM orders o
+              LEFT JOIN users c ON c.id = o.customer_id" + where,
+            new { Status = filter, Search = search });
+
+        // Always return a usable page, even when a filter changes or no orders match.
+        var totalPages = (int)Math.Min(int.MaxValue, Math.Max(1L, (total + pageSize - 1) / pageSize));
+        page = Math.Clamp(page, 1, totalPages);
+        var skip = ((long)page - 1) * pageSize;
+
         var items = (await conn.QueryAsync<CashierOrderRow>(
-            StaffOrderSelect + " ORDER BY o.created_at DESC, o.id DESC LIMIT @Take OFFSET @Skip",
-            new { Take = pageSize + 1, Skip = (page - 1) * pageSize })).ToList();
+            StaffOrderSelect + where +
+            " ORDER BY o.created_at DESC, o.id DESC LIMIT @Take OFFSET @Skip",
+            new { Status = filter, Search = search, Take = pageSize, Skip = skip })).ToList();
 
         return View(new StaffOrderQueueViewModel
         {
-            Orders = items.Take(pageSize).ToList(),
+            Orders = items,
+            Search = search,
+            StatusFilter = filter,
+            TotalCount = total,
+            PageSize = pageSize,
             Page = page,
-            HasNext = items.Count > pageSize
+            TotalPages = totalPages,
+            HasNext = page < totalPages
         });
     }
 
+    // AK6 / K6: operational detail and authorized staff actions.
     [HttpGet]
     public async Task<IActionResult> OrderDetail(ulong id)
     {
-        using var conn = _db.CreateConnection();
-        var row = await conn.QuerySingleOrDefaultAsync<CashierOrderRow>(
-            StaffOrderSelect + " WHERE o.id = @Id",
-            new { Id = id });
+        const string sql = @"
+            SELECT o.id AS Id, o.order_code AS OrderCode, o.status AS Status,
+                   o.payment_status AS PaymentStatus, o.total AS Total, o.created_at AS CreatedAt,
+                   COALESCE(c.full_name, '-') AS CustomerName, COALESCE(c.phone, '-') AS CustomerPhone,
+                   COALESCE(h.full_name, '-') AS HandlerName,
+                   p.method AS PaymentMethod, p.paid_at AS ConfirmedAt,
+                   confirmer.full_name AS ConfirmedByName
+            FROM orders o
+            LEFT JOIN users c ON c.id = o.customer_id
+            LEFT JOIN users h ON h.id = o.handled_by
+            LEFT JOIN payments p ON p.id = (
+                SELECT p2.id FROM payments p2 WHERE p2.order_id = o.id
+                ORDER BY (p2.status = 'lunas') DESC, p2.id DESC LIMIT 1)
+            LEFT JOIN users confirmer ON confirmer.id = p.confirmed_by
+            WHERE o.id = @Id;
 
-        return row is null ? NotFound() : View(row);
+            SELECT COALESCE(s.name, 'Layanan') AS ServiceName, oi.qty AS Quantity,
+                   oi.shoe_description AS ShoeDescription, oi.subtotal AS Subtotal
+            FROM order_items oi LEFT JOIN services s ON s.id = oi.service_id
+            WHERE oi.order_id = @Id ORDER BY oi.id;
+
+            SELECT l.status AS Status, l.note AS Note, l.created_at AS CreatedAt,
+                   COALESCE(u.full_name, '-') AS ActorName, u.role AS ActorRole
+            FROM order_status_log l LEFT JOIN users u ON u.id = l.changed_by
+            WHERE l.order_id = @Id ORDER BY l.created_at, l.id;";
+
+        using var conn = _db.CreateConnection();
+        using var result = await conn.QueryMultipleAsync(sql, new { Id = id });
+        var model = await result.ReadSingleOrDefaultAsync<StaffOrderDetailViewModel>();
+        if (model is null) return NotFound();
+        model.Items = (await result.ReadAsync<StaffOrderDetailItem>()).ToList();
+        model.History = (await result.ReadAsync<StaffOrderHistoryEntry>()).ToList();
+        return View(model);
+    }
+
+    private bool TryGetOrderStaffId(out ulong staffId) =>
+        ulong.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,
+            out staffId) && staffId != 0;
+
+    private IActionResult OrderFailure(ulong id, string message)
+    {
+        TempData["OrderError"] = message;
+        return RedirectToAction(nameof(OrderDetail), new { id });
+    }
+
+    private IActionResult OrderSuccess(ulong id, string message)
+    {
+        TempData["OrderSuccess"] = message;
+        return RedirectToAction(nameof(OrderDetail), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateOrderStatus(
+        ulong id, string? expectedStatus, string? newStatus, string? note)
+    {
+        if (!TryGetOrderStaffId(out var staffId)) return Forbid();
+        if (!ModelState.IsValid || id == 0 || string.IsNullOrWhiteSpace(newStatus))
+            return OrderFailure(id, "Pilih status pesanan yang valid.");
+        var cleanNote = (note ?? "").Trim();
+        if (cleanNote.Length > 255)
+            return OrderFailure(id, "Catatan maksimal 255 karakter.");
+
+        using var conn = _db.CreateConnection();
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        try
+        {
+            var order = await conn.QuerySingleOrDefaultAsync<StaffOrderMutationRow>(
+                @"SELECT id AS Id, status AS Status, payment_status AS PaymentStatus, total AS Total
+                  FROM orders WHERE id = @Id FOR UPDATE", new { Id = id }, tx);
+            if (order is null) return NotFound();
+
+            if (await conn.ExecuteScalarAsync<long>(
+                "SELECT COUNT(*) FROM users WHERE id = @StaffId AND is_active = 1 AND role IN ('admin','kasir')",
+                new { StaffId = staffId }, tx) != 1)
+                return Forbid();
+
+            // Reject stale, repeated, backwards, or unauthorized transitions.
+            if (order.Status != expectedStatus)
+                return OrderFailure(id, "Status pesanan sudah berubah. Periksa data terbaru.");
+            if (newStatus == "selesai" && order.PaymentStatus != "lunas")
+                return OrderFailure(id, "Konfirmasi pembayaran terlebih dahulu sebelum menyelesaikan pesanan.");
+            if (!StaffOrderWorkflow.CanTransition(order.Status, newStatus, order.PaymentStatus))
+                return OrderFailure(id, "Perubahan status tersebut tidak diperbolehkan.");
+
+            var affected = await conn.ExecuteAsync(
+                @"UPDATE orders SET status = @NewStatus, updated_at = CURRENT_TIMESTAMP
+                  WHERE id = @Id AND status = @ExpectedStatus
+                    AND (@NewStatus <> 'selesai' OR payment_status = 'lunas')",
+                new { Id = id, NewStatus = newStatus, ExpectedStatus = expectedStatus }, tx);
+            if (affected != 1)
+                return OrderFailure(id, "Status pesanan berubah. Muat ulang dan coba lagi.");
+
+            // Record only the actual selected transition; never fabricate skipped timestamps.
+            await conn.ExecuteAsync(
+                @"INSERT INTO order_status_log (order_id, status, note, changed_by)
+                  VALUES (@Id, @NewStatus, @Note, @StaffId)",
+                new { Id = id, NewStatus = newStatus,
+                      Note = cleanNote.Length == 0 ? null : cleanNote, StaffId = staffId }, tx);
+            tx.Commit();
+            return OrderSuccess(id, "Status pesanan berhasil diperbarui.");
+        }
+        catch
+        {
+            tx.Rollback();
+            return OrderFailure(id, "Gagal memperbarui status. Periksa data dan coba kembali.");
+        }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ConfirmOrderPayment(
+        ulong id, string? method, string? amountReceived, long? quotedCents, bool qrisConfirmed = false)
+    {
+        if (!TryGetOrderStaffId(out var staffId)) return Forbid();
+        if (!ModelState.IsValid || id == 0 || quotedCents is null ||
+            method is not ("tunai" or "qris_toko"))
+            return OrderFailure(id, "Data konfirmasi pembayaran tidak valid.");
+
+        using var conn = _db.CreateConnection();
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+        try
+        {
+            // Both update actions lock the same order row, serializing status and payment changes.
+            var order = await conn.QuerySingleOrDefaultAsync<StaffOrderMutationRow>(
+                @"SELECT id AS Id, status AS Status, payment_status AS PaymentStatus, total AS Total
+                  FROM orders WHERE id = @Id FOR UPDATE", new { Id = id }, tx);
+            if (order is null) return NotFound();
+            if (await conn.ExecuteScalarAsync<long>(
+                "SELECT COUNT(*) FROM users WHERE id = @StaffId AND is_active = 1 AND role IN ('admin','kasir')",
+                new { StaffId = staffId }, tx) != 1)
+                return Forbid();
+
+            if (order.PaymentStatus == "lunas")
+                return OrderFailure(id, "Pembayaran sudah tercatat lunas. Tidak ada pembayaran tambahan.");
+            if (order.PaymentStatus != "belum_bayar" || !StaffOrderWorkflow.IsActive(order.Status))
+                return OrderFailure(id, "Pesanan ini tidak dapat dikonfirmasi melalui alur pelunasan aktif.");
+
+            const decimal maxAmount = 9999999999.99m;
+            if (order.Total < 0 || order.Total > maxAmount || order.Total * 100m != quotedCents.Value)
+                return OrderFailure(id, "Nominal transaksi berubah atau tidak valid. Periksa dana yang diterima; jangan bayar ulang.");
+
+            decimal received;
+            decimal change;
+            if (method == "tunai")
+            {
+                if (!decimal.TryParse(amountReceived, System.Globalization.NumberStyles.AllowDecimalPoint,
+                        System.Globalization.CultureInfo.InvariantCulture, out received)
+                    || received < order.Total || received > maxAmount
+                    || decimal.Round(received, 2) != received)
+                    return OrderFailure(id, "Uang diterima harus valid dan minimal sebesar total transaksi.");
+                change = received - order.Total;
+            }
+            else
+            {
+                if (!qrisConfirmed)
+                    return OrderFailure(id, "Pastikan nominal QRIS dan dana sudah diterima oleh toko.");
+                received = order.Total;
+                change = 0m;
+            }
+
+            // Update the most recent unpaid payment; do not create a second paid record.
+            var payments = (await conn.QueryAsync<StaffOrderPaymentRow>(
+                @"SELECT id AS Id, status AS Status FROM payments
+                  WHERE order_id = @Id ORDER BY id DESC FOR UPDATE", new { Id = id }, tx)).ToList();
+            if (payments.Any(p => p.Status != "belum_bayar"))
+                return OrderFailure(id, "Riwayat pembayaran tidak konsisten. Periksa data sebelum konfirmasi.");
+
+            if (payments.Count > 0)
+            {
+                var changed = await conn.ExecuteAsync(
+                    @"UPDATE payments SET gross_amount = @Total, method = @Method, status = 'lunas',
+                          amount_received = @Received, change_amount = @Change,
+                          confirmed_by = @StaffId, paid_at = NOW()
+                      WHERE id = @PaymentId AND order_id = @Id AND status = 'belum_bayar'",
+                    new { Id = id, PaymentId = payments[0].Id, Total = order.Total,
+                          Method = method, Received = received, Change = change, StaffId = staffId }, tx);
+                if (changed != 1)
+                    return OrderFailure(id, "Pembayaran sudah berubah. Periksa transaksi terbaru.");
+            }
+            else
+            {
+                // Older local orders may not have a pending payment row yet.
+                await conn.ExecuteAsync(
+                    @"INSERT INTO payments (order_id, gross_amount, method, status,
+                        amount_received, change_amount, confirmed_by, paid_at)
+                      VALUES (@Id, @Total, @Method, 'lunas', @Received, @Change, @StaffId, NOW())",
+                    new { Id = id, Total = order.Total, Method = method,
+                          Received = received, Change = change, StaffId = staffId }, tx);
+            }
+
+            var affected = await conn.ExecuteAsync(
+                @"UPDATE orders SET payment_status = 'lunas', payment_expires_at = NULL,
+                      updated_at = CURRENT_TIMESTAMP
+                  WHERE id = @Id AND payment_status = 'belum_bayar'",
+                new { Id = id }, tx);
+            if (affected != 1)
+                return OrderFailure(id, "Pembayaran sudah berubah. Periksa transaksi terbaru.");
+
+            // Payment confirmation never advances the shoe-care status by itself.
+            tx.Commit();
+            return OrderSuccess(id, "Pembayaran berhasil dikonfirmasi lunas.");
+        }
+        catch
+        {
+            tx.Rollback();
+            return OrderFailure(id, "Gagal mengonfirmasi pembayaran. Periksa catatan transaksi sebelum mencoba lagi.");
+        }
     }
 
     [Authorize(Roles = "admin")]

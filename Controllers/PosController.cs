@@ -324,7 +324,7 @@ public class PosController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Receipt(ulong id)
+    public async Task<IActionResult> Receipt(ulong id, bool reprint = false)
     {
         using var conn = _db.CreateConnection();
 
@@ -362,6 +362,7 @@ public class PosController : Controller
 
         ViewBag.Order = order;
         ViewBag.Items = items.ToList();
+        ViewBag.Reprint = reprint;
         return View();
     }
 
