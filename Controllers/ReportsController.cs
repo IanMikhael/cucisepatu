@@ -1,47 +1,92 @@
-using Dapper;
+using System.Globalization;
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyKicksBuddy.Data;
-using System.Text;
+using MyKicksBuddy.Models;
+using MyKicksBuddy.Services;
 
 namespace MyKicksBuddy.Controllers;
 
 [Authorize(Roles = "admin")]
-public class ReportsController : Controller
+[ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+public sealed class ReportsController : Controller
 {
-    private readonly IDbConnectionFactory db;
-    public ReportsController(IDbConnectionFactory db) => this.db = db;
-    public async Task<IActionResult> Index(DateTime? from, DateTime? to, string period = "weekly")
-    {
-        var end = (to ?? DateTime.Today).Date;
-        var start = (from ?? (period == "daily" ? end : period == "monthly" ? new DateTime(end.Year,end.Month,1) : end.AddDays(-6))).Date;
-        if (start > end || (end-start).TotalDays > 366) return BadRequest("Rentang tanggal tidak valid (maksimal 366 hari).");
-        using var connection = db.CreateConnection();
-        var range = new { Start = start, End = end.AddDays(1) };
-        ViewBag.Start = start; ViewBag.End = end; ViewBag.Period = period;
-        ViewBag.Count = await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM orders WHERE payment_status='lunas' AND created_at >= @Start AND created_at < @End",range);
-        ViewBag.Revenue = await connection.ExecuteScalarAsync<decimal>("SELECT COALESCE(SUM(total),0) FROM orders WHERE payment_status='lunas' AND created_at >= @Start AND created_at < @End",range);
-        ViewBag.Unpaid = await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM orders WHERE payment_status='belum_bayar' AND created_at >= @Start AND created_at < @End",range);
-        ViewBag.UnpaidAmount = await connection.ExecuteScalarAsync<decimal>("SELECT COALESCE(SUM(total),0) FROM orders WHERE payment_status='belum_bayar' AND created_at >= @Start AND created_at < @End",range);
-        ViewBag.Services = (await connection.QueryAsync<ReportRow>(@"SELECT s.name AS Name, COUNT(oi.id) AS Transactions, COALESCE(SUM(oi.subtotal),0) AS Revenue FROM order_items oi JOIN services s ON s.id=oi.service_id JOIN orders o ON o.id=oi.order_id WHERE o.payment_status='lunas' AND o.created_at >= @Start AND o.created_at < @End GROUP BY s.id,s.name ORDER BY Revenue DESC",range)).ToList();
-        ViewBag.Methods = (await connection.QueryAsync<ReportRow>(@"SELECT IF(p.method='qris_toko','QRIS Toko','Tunai') AS Name, COUNT(DISTINCT p.order_id) AS Transactions, COALESCE(SUM(p.gross_amount),0) AS Revenue FROM payments p JOIN orders o ON o.id=p.order_id WHERE p.status='lunas' AND o.created_at >= @Start AND o.created_at < @End GROUP BY p.method",range)).ToList();
-        ViewBag.Cashiers = (await connection.QueryAsync<ReportRow>(@"SELECT u.full_name AS Name, COUNT(o.id) AS Transactions, COALESCE(SUM(o.total),0) AS Revenue FROM orders o JOIN users u ON u.id=o.handled_by WHERE o.payment_status='lunas' AND o.created_at >= @Start AND o.created_at < @End GROUP BY u.id,u.full_name ORDER BY Revenue DESC",range)).ToList();
-        return View();
-    }
-    public record ReportRow(string Name, long Transactions, decimal Revenue);
+    private readonly TransactionReportData _data;
+    private readonly IWebHostEnvironment _environment;
+    public ReportsController(IDbConnectionFactory db, IWebHostEnvironment environment)
+    { _data = new TransactionReportData(db); _environment = environment; }
 
+    [HttpGet]
+    public async Task<IActionResult> Index(DateTime? from, DateTime? to, string? period)
+    {
+        if (!TryRange(from, to, period, out var start, out var end, out var mode))
+            return BadRequest("Rentang tanggal tidak valid. Pilih maksimal 366 hari.");
+        return View(await _data.LoadAsync(start, end, mode, User.Identity?.Name ?? "Admin"));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Export(DateTime? from, DateTime? to, string? format, string[]? sections)
+    {
+        if (!from.HasValue || !to.HasValue ||
+            !TryRange(from, to, "custom", out var start, out var end, out _) ||
+            format is not ("pdf" or "xlsx") || sections is null || sections.Length == 0 ||
+            sections.Any(x => !TransactionReportModel.AllowedSections.Contains(x)))
+            return BadRequest("Pilih format dan minimal satu bagian laporan dengan periode yang valid.");
+
+        var selected = sections.ToHashSet(StringComparer.Ordinal);
+        var report = await _data.LoadAsync(start, end, "custom", User.Identity?.Name ?? "Admin");
+        var name = $"laporan-transaksi-{start:yyyyMMdd}-{end:yyyyMMdd}";
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        if (format == "pdf")
+            return File(TransactionReportPdf.Create(report, selected, _environment.IsDevelopment()), "application/pdf", name + ".pdf");
+        return File(TransactionReportExcel.Create(report, selected),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name + ".xlsx");
+    }
+
+    // Preserve the legacy CSV URL, using the same paid-date rule.
+    [HttpGet]
     public async Task<IActionResult> ExportCsv(DateTime? from, DateTime? to)
     {
-        var end=(to??DateTime.Today).Date;
-        var start=(from??end.AddDays(-6)).Date;
-        if(start>end || (end-start).TotalDays>366) return BadRequest("Rentang tanggal tidak valid.");
-        using var connection=db.CreateConnection();
-        var orders=await connection.QueryAsync<(DateTime CreatedAt,string OrderCode,decimal Total)>(
-            "SELECT created_at AS CreatedAt,order_code AS OrderCode,total AS Total FROM orders WHERE payment_status='lunas' AND created_at>=@Start AND created_at<@End ORDER BY created_at,id",
-            new { Start=start,End=end.AddDays(1) });
-        var csv=new StringBuilder("Tanggal;Nomor Resi;Pendapatan (Rp)\r\n");
-        foreach(var item in orders)
-            csv.Append(item.CreatedAt.ToString("yyyy-MM-dd HH:mm")).Append(';').Append('"').Append(item.OrderCode.Replace("\"","\"\"")).Append('"').Append(';').Append(item.Total.ToString("0.00",System.Globalization.CultureInfo.InvariantCulture)).Append("\r\n");
-        return File(new UTF8Encoding(true).GetPreamble().Concat(new UTF8Encoding(true).GetBytes(csv.ToString())).ToArray(),"text/csv",$"laporan-transaksi-{start:yyyyMMdd}-{end:yyyyMMdd}.csv");
+        if (!TryRange(from, to, "weekly", out var start, out var end, out var mode))
+            return BadRequest("Rentang tanggal tidak valid.");
+        var report = await _data.LoadAsync(start, end, mode, User.Identity?.Name ?? "Admin");
+        var csv = new StringBuilder("Tanggal Pelunasan;Nomor Resi;Pendapatan (Rp)\r\n");
+        foreach (var row in report.Orders.Where(x => x.IsPaid))
+        {
+            var code = row.OrderCode;
+            if (code.Length > 0 && "=+-@\t\r\n".Contains(code[0])) code = "'" + code;
+            csv.Append(row.PaidAt?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)).Append(';')
+                .Append('"').Append(code.Replace("\"", "\"\"")).Append('"').Append(';')
+                .Append(row.Total.ToString("0.00", CultureInfo.InvariantCulture)).Append("\r\n");
+        }
+        return File(new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(),
+            "text/csv", $"laporan-transaksi-{start:yyyyMMdd}-{end:yyyyMMdd}.csv");
+    }
+
+    private bool TryRange(DateTime? from, DateTime? to, string? period,
+        out DateTime start, out DateTime end, out string mode)
+    {
+        start = end = DateTime.Today;
+        mode = period ?? "weekly";
+        if (!ModelState.IsValid || mode is not ("daily" or "weekly" or "monthly" or "custom")) return false;
+        if (from.HasValue || to.HasValue)
+        {
+            if (!from.HasValue || !to.HasValue) return false;
+            start = from.Value.Date;
+            end = to.Value.Date;
+            mode = "custom";
+        }
+        else
+        {
+            if (mode == "custom") return false;
+            start = mode switch
+            {
+                "daily" => end, "monthly" => new DateTime(end.Year, end.Month, 1), _ => end.AddDays(-6)
+            };
+        }
+        return start >= new DateTime(2000, 1, 1) && end < DateTime.MaxValue.Date &&
+            start <= end && (end - start).Days < 366;
     }
 }

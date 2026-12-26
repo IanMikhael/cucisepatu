@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MyKicksBuddy.Data;
 using MyKicksBuddy.Models;
+using MyKicksBuddy.Services;
 
 namespace MyKicksBuddy.Controllers;
 
@@ -23,14 +24,21 @@ public class DashboardController : Controller
 
         using var conn = _db.CreateConnection();
 
+        var today = DateTime.Today;
+        var dayRange = new { Start = today, End = today.AddDays(1) };
+        var weekRange = new { Start = today.AddDays(-6), End = today.AddDays(1) };
+
         ViewBag.TodayRevenue = await conn.ExecuteScalarAsync<decimal>(
-            "SELECT COALESCE(SUM(total), 0) FROM orders WHERE payment_status = 'lunas' AND DATE(created_at) = CURDATE()");
-        ViewBag.TodayOrders = await conn.ExecuteScalarAsync<int>(
-            "SELECT COUNT(*) FROM orders WHERE DATE(created_at) = CURDATE()");
-        ViewBag.TodayPaidOrders = await conn.ExecuteScalarAsync<int>(
-            "SELECT COUNT(*) FROM orders WHERE payment_status = 'lunas' AND DATE(created_at) = CURDATE()");
-        ViewBag.TodayUnpaidOrders = await conn.ExecuteScalarAsync<int>(
-            "SELECT COUNT(*) FROM orders WHERE payment_status = 'belum_bayar' AND DATE(created_at) = CURDATE()");
+            "SELECT COALESCE(SUM(o.total),0) " + TransactionReportData.PaidOrderJoin +
+            " WHERE " + TransactionReportData.PaidRange, dayRange);
+        var todayPaid = await conn.ExecuteScalarAsync<long>(
+            "SELECT COUNT(*) " + TransactionReportData.PaidOrderJoin +
+            " WHERE " + TransactionReportData.PaidRange, dayRange);
+        var todayUnpaid = await conn.ExecuteScalarAsync<long>(
+            "SELECT COUNT(*) FROM orders o WHERE " + TransactionReportData.UnpaidRange, dayRange);
+        ViewBag.TodayPaidOrders = todayPaid;
+        ViewBag.TodayUnpaidOrders = todayUnpaid;
+        ViewBag.TodayOrders = todayPaid + todayUnpaid;
 
         ViewBag.OngoingOrders = await conn.ExecuteScalarAsync<int>(
             "SELECT COUNT(*) FROM orders WHERE status IN ('diterima', 'dicuci', 'siap_diambil')");
@@ -46,14 +54,16 @@ public class DashboardController : Controller
         ViewBag.InactiveServices = await conn.ExecuteScalarAsync<int>(
             "SELECT COUNT(*) FROM services WHERE is_active = 0");
 
-        ViewBag.RevenueDays = (await conn.QueryAsync<(DateTime Day, decimal Amount)>(@"SELECT DATE(created_at) AS Day, COALESCE(SUM(total),0) AS Amount FROM orders WHERE payment_status='lunas' AND created_at >= CURDATE() - INTERVAL 6 DAY GROUP BY DATE(created_at)")).ToList();
-        var topServices = await conn.QueryAsync<(string Name, int TotalTrx)>(
-            @"SELECT s.name AS Name, COUNT(oi.id) AS TotalTrx
-              FROM services s
-              LEFT JOIN order_items oi ON oi.service_id = s.id AND oi.order_id IN (SELECT id FROM orders WHERE created_at >= CURDATE() - INTERVAL 6 DAY)
-              GROUP BY s.id, s.name
-              ORDER BY TotalTrx DESC
-              LIMIT 3");
+        ViewBag.RevenueDays = (await conn.QueryAsync<(DateTime Day, decimal Amount)>(
+            "SELECT DATE(p.paid_at) AS Day, COALESCE(SUM(o.total),0) AS Amount " +
+            TransactionReportData.PaidOrderJoin + " WHERE " + TransactionReportData.PaidRange +
+            " GROUP BY DATE(p.paid_at)", weekRange)).ToList();
+        var topServices = await conn.QueryAsync<(string Name, long TotalTrx)>(
+            "SELECT s.name AS Name, COUNT(DISTINCT o.id) AS TotalTrx " +
+            TransactionReportData.PaidOrderJoin +
+            " JOIN order_items oi ON oi.order_id=o.id JOIN services s ON s.id=oi.service_id WHERE " +
+            TransactionReportData.PaidRange +
+            " GROUP BY s.id, s.name ORDER BY TotalTrx DESC, s.name LIMIT 3", weekRange);
         ViewBag.TopServices = topServices.ToList();
 
         return View();

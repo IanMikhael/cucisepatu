@@ -3,7 +3,7 @@
     var isAdmin = User.IsInRole("admin");
     var dashboardTitle = isAdmin ? "Dashboard Owner" : "Dashboard Kasir";
     ViewData["Title"] = dashboardTitle;
-    var topList = ViewBag.TopServices as List<(string Name, int TotalTrx)> ?? new();
+    var topList = ViewBag.TopServices as List<(string Name, long TotalTrx)> ?? new();
     var todayRevenue = Convert.ToDecimal(ViewBag.TodayRevenue ?? 0);
     var todayRb = (int)Math.Round(todayRevenue / 1000m);
 
@@ -140,7 +140,7 @@
                 </span>
             </div>
             <div class="kpi-value">@ViewBag.TodayOrders transaksi</div>
-            <div class="kpi-sub">@ViewBag.TodayPaidOrders lunas · @ViewBag.TodayUnpaidOrders belum bayar</div>
+            <div class="kpi-sub">@ViewBag.TodayPaidOrders lunas hari ini · @ViewBag.TodayUnpaidOrders belum bayar dari pesanan hari ini</div>
         </div>
     </div>
 
@@ -187,7 +187,7 @@
                 }
             </div>
             <div class="mt-3" style="font-size: 12.5px; color: #64748b;">
-                Dalam ribuan rupiah (rb). Hanya pesanan berstatus Lunas.
+                Dalam ribuan rupiah (rb), berdasarkan tanggal pelunasan.
             </div>
         </div>
     </div>
@@ -225,4 +225,3 @@
         </div>
     </div>
 </div>
-
