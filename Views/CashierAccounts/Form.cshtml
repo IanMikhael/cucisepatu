@@ -42,6 +42,12 @@
                 <span asp-validation-for="Password" class="ca-field-error"></span>
             </div>
         }
+        <div class="ca-field">
+            <label asp-for="MonthlySalary">Gaji Pokok Bulanan (Rp)</label>
+            <input asp-for="MonthlySalary" type="number" min="1" max="@(MyKicksBuddy.Models.CashierAccountForm.MaximumMonthlySalary)" step="1" inputmode="numeric" required placeholder="Contoh: 2000000" />
+            <small>Gaji tetap setiap bulan, tanpa insentif atau potongan kehadiran. Nominal ini menjadi acuan penggajian tetap, tanpa mengubah catatan gaji lama.</small>
+            <span asp-validation-for="MonthlySalary" class="ca-field-error"></span>
+        </div>
         <div class="ca-role">
             <div><small>Peran</small><strong>Kasir</strong></div>
             <span>Tetap</span>

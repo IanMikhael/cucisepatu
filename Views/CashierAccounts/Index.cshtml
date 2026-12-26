@@ -7,6 +7,7 @@
         ? $"{Model.Start.Day}–{Model.End.ToString("d MMM", culture)}"
         : $"{Model.Start.ToString("d MMM", culture)}–{Model.End.ToString("d MMM", culture)}";
     var active = Model.Accounts.Count(x => x.IsActive);
+    var salaryMissing = Model.Accounts.Count(x => x.IsActive && !x.MonthlySalary.HasValue);
 }
 
 <link rel="stylesheet" href="~/css/cashier-accounts.css" asp-append-version="true" />
@@ -14,7 +15,7 @@
     <header class="ca-head">
         <div>
             <h1>Kelola Akun Kasir</h1>
-            <p>Admin (Owner) membuat akun kasir dan mengatur status aktifnya.</p>
+            <p>Admin (Owner) mengatur akun, status aktif, dan gaji pokok bulanan kasir.</p>
         </div>
         <a asp-action="Form" class="ca-primary">+ Tambah Kasir</a>
     </header>
@@ -30,6 +31,13 @@
     {
         <div class="ca-error" role="alert">@error</div>
     }
+    @if (salaryMissing > 0)
+    {
+        <div class="ca-notice" role="status">
+            <span aria-hidden="true">ⓘ</span>
+            @salaryMissing akun kasir aktif belum memiliki gaji pokok. Gunakan Ubah untuk menetapkan nominalnya sebelum memproses gaji.
+        </div>
+    }
     <div class="ca-table-wrap">
         <table class="ca-table">
             <thead>
@@ -38,6 +46,7 @@
                     <th scope="col">Email</th>
                     <th scope="col">No. HP</th>
                     <th scope="col">Transaksi (@range)</th>
+                    <th scope="col">Gaji Pokok/Bulan</th>
                     <th scope="col">Status</th>
                     <th scope="col">Aksi</th>
                 </tr>
@@ -50,6 +59,16 @@
                         <td>@(account.Email ?? "—")</td>
                         <td>@account.Phone</td>
                         <td>@account.Transactions</td>
+                        <td class="ca-salary">
+                            @if (account.MonthlySalary.HasValue)
+                            {
+                                <span>Rp @account.MonthlySalary.Value.ToString("N0", culture)</span>
+                            }
+                            else
+                            {
+                                <span class="ca-salary-missing">Belum diatur</span>
+                            }
+                        </td>
                         <td>
                             <form asp-action="Toggle" method="post" asp-antiforgery="true" class="ca-toggle-form">
                                 <input type="hidden" name="id" value="@account.Id" />
@@ -76,7 +95,7 @@
                 }
                 @if (Model.Accounts.Count == 0)
                 {
-                    <tr><td colspan="6" class="ca-empty">Belum ada akun kasir.</td></tr>
+                    <tr><td colspan="7" class="ca-empty">Belum ada akun kasir.</td></tr>
                 }
             </tbody>
         </table>

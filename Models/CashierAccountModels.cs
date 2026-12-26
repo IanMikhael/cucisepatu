@@ -8,6 +8,7 @@ public sealed class CashierAccountRow
     public string Phone { get; set; } = "";
     public bool IsActive { get; set; }
     public long Transactions { get; set; }
+    public long? MonthlySalary { get; set; }
 }
 
 public sealed class CashierAccountList
@@ -19,11 +20,13 @@ public sealed class CashierAccountList
 
 public sealed class CashierAccountForm
 {
+    public const long MaximumMonthlySalary = 9_999_999_999L;
     public ulong Id { get; set; }
     public string FullName { get; set; } = "";
     public string Email { get; set; } = "";
     public string Phone { get; set; } = "";
     public bool IsActive { get; set; } = true;
+    public long? MonthlySalary { get; set; }
     public string? Password { get; set; }
 }
 

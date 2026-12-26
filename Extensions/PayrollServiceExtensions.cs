@@ -13,6 +13,7 @@ public static class PayrollServiceExtensions
         services.AddScoped<IncentiveRepository>();
         services.AddScoped<PayrollCalculationService>();
         services.AddScoped<PayrollRepository>();
+        services.AddScoped<FixedPayrollRepository>();
         services.AddScoped<PayrollPaymentRepository>();
         services.AddSingleton<PayrollProofStore>();
         return services;

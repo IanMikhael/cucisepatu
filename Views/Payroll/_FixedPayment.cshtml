@@ -1,0 +1,125 @@
+@model MyKicksBuddy.Models.Payroll.FixedPayrollPaymentViewModel
+@using MyKicksBuddy.Models.Payroll
+@using System.Globalization
+@{
+    var p = Model.Record;
+    var today = FixedPayrollPeriod.Today;
+    var current = p.Year == today.Year && p.Month == today.Month;
+    var allowed = !current || Model.Development;
+    var first = new DateTime(p.Year, p.Month, 1);
+    var minimum = current && Model.Development ? first : first.AddMonths(1).AddDays(-1);
+    var culture = CultureInfo.GetCultureInfo("id-ID");
+    var returnUrl = Url.Action("Index", "Payroll", new { year = p.Year, month = p.Month, status = Model.Filter });
+    var title = p.IsPaid ? "Detail Pembayaran Gaji" : "Bayar Gaji Karyawan";
+}
+<dialog id="fixed-payroll-payment" class="fixed-payment-dialog" open aria-labelledby="fixed-payment-title">
+    <div class="fixed-payment-content payroll-dashboard">
+        <header class="fixed-payment-header">
+            <div>
+                <h2 id="fixed-payment-title">@title</h2>
+                <p>@p.FullName · Kasir · Periode @FixedPayrollPeriod.Label(p.Year, p.Month)</p>
+            </div>
+            <a href="@returnUrl" class="fixed-payment-close" aria-label="Tutup">×</a>
+        </header>
+        @if (TempData["Success"] is string success)
+        {
+            <div class="alert alert-success" role="status">@success</div>
+        }
+        @if (TempData["Error"] is string error)
+        {
+            <div class="alert alert-danger" role="alert">@error</div>
+        }
+        <div class="fixed-payment-summary">
+            <div><span>Gaji pokok bulanan</span><strong>@FixedPayrollPeriod.Rupiah(p.SalaryAmount)</strong></div>
+            <div class="fixed-payment-total"><span>Total diterima</span><strong>@FixedPayrollPeriod.Rupiah(p.SalaryAmount)</strong></div>
+        </div>
+        @if (p.IsPaid)
+        {
+            <div class="fixed-paid-status">
+                <span class="payroll-status is-paid">Sudah Dibayar</span>
+                @if (p.IsSimulation) { <span class="payroll-status is-unpaid">Simulasi Development</span> }
+            </div>
+            <dl class="fixed-paid-details">
+                <dt>Metode</dt><dd>@(p.PaymentMethod == "transfer_bank" ? "Transfer Bank" : "Tunai")</dd>
+                <dt>Tanggal bayar</dt><dd>@(p.PaymentDate?.ToString("d MMMM yyyy", culture) ?? "—")</dd>
+                @if (p.PaymentMethod == "transfer_bank")
+                {
+                    <dt>Rekening tujuan</dt><dd>@p.PaymentDestinationMasked</dd>
+                }
+                <dt>Dicatat oleh</dt><dd>@(p.PaidByName ?? "Owner")</dd>
+                <dt>Waktu pencatatan</dt><dd>@(p.PaidAt?.ToString("d MMM yyyy, HH.mm", culture) ?? "—") WIB</dd>
+                <dt>Bukti pembayaran</dt>
+                <dd>
+                    @if (!string.IsNullOrWhiteSpace(p.PaymentProofPath))
+                    {
+                        <a asp-action="DownloadProof" asp-route-id="@p.Id">Unduh Bukti</a>
+                    }
+                    else { <span>Tidak dilampirkan</span> }
+                </dd>
+            </dl>
+            <a asp-action="Slip" asp-route-id="@p.Id" class="payroll-primary fixed-payment-button">Unduh Slip Gaji (PDF)</a>
+            <a href="@returnUrl" class="payroll-outline fixed-payment-button">Kembali</a>
+        }
+        else if (!allowed)
+        {
+            <div class="alert alert-warning" role="alert">Periode masih berjalan. Pencatatan sebelum periode berakhir hanya tersedia sebagai simulasi Development.</div>
+            <a href="@returnUrl" class="payroll-outline fixed-payment-button">Kembali</a>
+        }
+        else
+        {
+            <form asp-action="Pay" method="post" asp-antiforgery="true" enctype="multipart/form-data" class="fixed-payment-form">
+                <input type="hidden" name="Id" value="@p.Id" />
+                <input type="hidden" name="Year" value="@p.Year" />
+                <input type="hidden" name="Month" value="@p.Month" />
+                <input type="hidden" name="ExpectedSalary" value="@p.SalaryAmount" />
+                <input type="hidden" name="Filter" value="@Model.Filter" />
+                <fieldset class="fixed-methods-field">
+                    <legend>Metode pembayaran</legend>
+                    <div class="fixed-payment-methods">
+                        <label><input type="radio" name="Method" value="transfer_bank" checked required /><span>Transfer Bank</span></label>
+                        <label><input type="radio" name="Method" value="tunai" required /><span>Tunai</span></label>
+                    </div>
+                </fieldset>
+                <div class="fixed-payment-date-bank">
+                    <div>
+                        <label for="fixed-payment-date">Tanggal bayar</label>
+                        <input id="fixed-payment-date" name="PaymentDate" type="date" class="fixed-payment-input"
+                               min="@minimum.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                               max="@today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                               value="@today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" required />
+                    </div>
+                    <div id="fixed-bank-fields">
+                        <label for="fixed-bank-name">Rekening tujuan</label>
+                        <div class="fixed-bank-inputs">
+                            <input id="fixed-bank-name" name="BankName" class="fixed-payment-input" maxlength="60" autocomplete="off"
+                                   placeholder="BCA" required aria-label="Nama bank tujuan" />
+                            <input id="fixed-bank-last" name="LastFour" class="fixed-payment-input" inputmode="numeric" autocomplete="off"
+                                   pattern="[0-9]{4}" maxlength="4" placeholder="4 digit" required aria-label="Empat digit terakhir rekening" />
+                        </div>
+                        <small>Hanya 4 digit terakhir rekening disimpan.</small>
+                    </div>
+                </div>
+                <div class="fixed-proof-field">
+                    <label for="fixed-payment-proof">Bukti pembayaran (opsional)</label>
+                    <label class="fixed-proof-upload" for="fixed-payment-proof">
+                        <input id="fixed-payment-proof" type="file" name="Proof" accept=".jpg,.jpeg,.png,.pdf" />
+                        <span id="fixed-proof-label">+ Unggah bukti pembayaran (JPG/PNG/PDF)</span>
+                    </label>
+                    <small>Maksimal 5 MB.</small>
+                </div>
+                @if (Model.Development)
+                {
+                    <div class="fixed-simulation-confirm">
+                        <label class="fixed-confirm"><input type="checkbox" name="Simulate" value="true" required />
+                            <span>Saya mengonfirmasi bahwa pembayaran ini hanya simulasi pada database lokal.</span></label>
+                    </div>
+                }
+                <label class="fixed-confirm"><input type="checkbox" name="Confirm" value="true" required />
+                    <span>@(Model.Development ? "Saya sudah memeriksa nominal dan metode pembayaran simulasi." : "Saya mengonfirmasi bahwa gaji telah dibayar penuh.")</span></label>
+                <button type="submit" class="payroll-primary fixed-payment-button">Tandai Sudah Dibayar &amp; Buat Slip</button>
+            </form>
+            <a href="@returnUrl" class="payroll-outline fixed-payment-button">Batal</a>
+        }
+    </div>
+</dialog>
+<script src="~/js/fixed-payroll-payment.js" asp-append-version="true" defer></script>

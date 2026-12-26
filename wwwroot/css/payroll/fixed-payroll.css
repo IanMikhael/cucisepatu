@@ -1,0 +1,19 @@
+/* A8: fixed monthly payroll. Scoped separately from archived payroll views. */
+.fixed-payroll { color:#202124; }
+.fixed-payroll .payroll-dash-header { margin-top:0; }
+.fixed-payroll .payroll-dash-header h1 { letter-spacing:-.6px; }
+.fixed-payroll .payroll-dash-table.fixed-payroll-table { min-width:590px; }
+.fixed-payroll .fixed-payroll-table th:first-child,
+.fixed-payroll .fixed-payroll-table td:first-child { padding-left:16px; }
+.fixed-payroll .fixed-payroll-table th:last-child,
+.fixed-payroll .fixed-payroll-table td:last-child { padding-right:16px; }
+.fixed-payroll .fixed-payroll-table td { padding-top:16px; padding-bottom:16px; }
+.fixed-payroll .fixed-process-form { display:flex; align-items:flex-end; flex-direction:column; gap:9px; margin:0; }
+.fixed-payroll .fixed-historical-confirm { max-width:300px; display:flex; gap:8px; align-items:flex-start; font-size:12px; color:#475569; }
+.fixed-payroll .fixed-historical-confirm input { flex-shrink:0; margin-top:3px; }
+.fixed-payroll .fixed-information { background:#eaf1ff; color:#245ac0; border-radius:12px; padding:12px 15px; font-size:13px; line-height:1.6; margin-bottom:16px; }
+.fixed-payroll .fixed-muted { color:#64748b; }
+@media(max-width:760px) {
+    .fixed-payroll .fixed-process-form { align-items:flex-start; width:100%; }
+    .fixed-payroll .fixed-process-form .payroll-primary { width:100%; }
+}

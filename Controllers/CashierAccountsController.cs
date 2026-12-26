@@ -13,6 +13,7 @@ using MySqlConnector;
 namespace MyKicksBuddy.Controllers;
 
 [Authorize(AuthenticationSchemes = CookieAuthenticationDefaults.AuthenticationScheme, Roles = "admin")]
+[ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
 public sealed class CashierAccountsController : Controller
 {
     private readonly IDbConnectionFactory _db;
@@ -28,7 +29,7 @@ public sealed class CashierAccountsController : Controller
         using var conn = _db.CreateConnection();
         var accounts = (await conn.QueryAsync<CashierAccountRow>(
             @"SELECT u.id AS Id, u.full_name AS FullName, u.email AS Email, u.phone AS Phone,
-                     u.is_active AS IsActive,
+                     u.is_active AS IsActive, u.monthly_salary AS MonthlySalary,
                      (SELECT COUNT(*) FROM orders o
                       WHERE o.handled_by = u.id AND o.created_at >= @Start
                         AND o.created_at < @EndExclusive) AS Transactions
@@ -45,7 +46,7 @@ public sealed class CashierAccountsController : Controller
         using var conn = _db.CreateConnection();
         var form = await conn.QuerySingleOrDefaultAsync<CashierAccountForm>(
             @"SELECT id AS Id, full_name AS FullName, COALESCE(email,'') AS Email,
-                     phone AS Phone, is_active AS IsActive
+                     phone AS Phone, is_active AS IsActive, monthly_salary AS MonthlySalary
               FROM users WHERE id = @Id AND role = 'kasir'", new { Id = id.Value });
         return form is null ? NotFound() : View(form);
     }
@@ -65,6 +66,8 @@ public sealed class CashierAccountsController : Controller
             ModelState.AddModelError(nameof(form.Email), "Masukkan email yang valid.");
         if (!Regex.IsMatch(form.Phone, @"^\+?[0-9]{8,15}$"))
             ModelState.AddModelError(nameof(form.Phone), "Masukkan nomor HP yang valid, 8–15 digit.");
+        if (form.MonthlySalary is null || form.MonthlySalary < 1 || form.MonthlySalary > CashierAccountForm.MaximumMonthlySalary)
+            ModelState.AddModelError(nameof(form.MonthlySalary), "Gaji pokok wajib berupa rupiah bulat antara Rp1 dan Rp9.999.999.999.");
         if (creating && !ValidPassword(form.Password))
             ModelState.AddModelError(nameof(form.Password), "Kata sandi awal harus 8–128 karakter dan tidak hanya spasi.");
 
@@ -104,18 +107,18 @@ public sealed class CashierAccountsController : Controller
                     Email = form.Email, Phone = form.Phone, IsActive = form.IsActive };
                 var hash = new PasswordHasher<UserModel>().HashPassword(user, form.Password!);
                 await conn.ExecuteAsync(
-                    @"INSERT INTO users (role, full_name, email, phone, password_hash, security_stamp, is_active)
-                      VALUES ('kasir', @FullName, @Email, @Phone, @Hash, @Stamp, @IsActive)",
-                    new { form.FullName, form.Email, form.Phone, Hash = hash, Stamp = stamp, form.IsActive });
+                    @"INSERT INTO users (role, full_name, email, phone, password_hash, security_stamp, is_active, monthly_salary)
+                      VALUES ('kasir', @FullName, @Email, @Phone, @Hash, @Stamp, @IsActive, @MonthlySalary)",
+                    new { form.FullName, form.Email, form.Phone, Hash = hash, Stamp = stamp, form.IsActive, form.MonthlySalary });
             }
             else
             {
                 // Role and password are not editable through this form.
                 var affected = await conn.ExecuteAsync(
                     @"UPDATE users SET full_name=@FullName, email=@Email, phone=@Phone,
-                              is_active=@IsActive, security_stamp=@Stamp
+                              is_active=@IsActive, security_stamp=@Stamp, monthly_salary=@MonthlySalary
                       WHERE id=@Id AND role='kasir'",
-                    new { form.Id, form.FullName, form.Email, form.Phone, form.IsActive, Stamp = stamp });
+                    new { form.Id, form.FullName, form.Email, form.Phone, form.IsActive, Stamp = stamp, form.MonthlySalary });
                 if (affected != 1) return NotFound();
             }
             TempData["CashierNotice"] = creating ? "Akun kasir berhasil dibuat." : "Akun kasir berhasil diperbarui.";

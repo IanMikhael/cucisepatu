@@ -23,6 +23,7 @@ public sealed class PayrollDocumentsController : Controller
     { _repo = repo; _env = env; _log = log; }
 
     [HttpGet]
+    [NonAction] // Superseded by fixed monthly payroll.
     public async Task<IActionResult> History(int? year, ulong? employeeId, CancellationToken ct)
     {
         if (!Admin()) return Forbid();
@@ -74,6 +75,7 @@ public sealed class PayrollDocumentsController : Controller
     }
 
     [HttpGet]
+    [NonAction] // Superseded by fixed monthly payroll.
     public async Task<IActionResult> Recap(int year, int month, string? status, CancellationToken ct)
     {
         if (!Admin()) return Forbid();
