@@ -65,7 +65,7 @@
                     <div class="pos-services">
                         @foreach (var service in services)
                         {
-                            var days = service.EstimatedDurationDays ?? (int)Math.Ceiling(service.EstimatedHours / 24.0);
+                            var estimate = MyKicksBuddy.Services.ServiceDurationPresentation.Format(service.EstimatedHours, service.EstimatedDurationDays);
                             <article class="pos-service" data-service-id="@service.Id"
                                      data-service-name="@service.Name"
                                      data-price="@service.Price.ToString(CultureInfo.InvariantCulture)">
@@ -84,7 +84,7 @@
                                 }
                                 <div class="pos-service-body">
                                     <h3>@service.Name</h3>
-                                    <span class="pos-muted">Estimasi @days hari</span>
+                                    <span class="pos-muted">Estimasi @estimate</span>
                                     <strong class="pos-price">Rp @service.Price.ToString("N0", rupiah)</strong>
                                     <div class="pos-quantity" aria-label="Kuantitas @service.Name">
                                         <button type="button" data-change="-1" aria-label="Kurangi @service.Name" disabled>−</button>

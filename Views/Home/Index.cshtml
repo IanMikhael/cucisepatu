@@ -1,2 +1,26 @@
-@{ Layout = null; }
-<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MyKicksBuddy — Perawatan Sepatu</title><link rel="stylesheet" href="~/css/landing-cms.css" asp-append-version="true"></head><body data-page="landing"><div id="app"></div><script src="~/js/landing-cms.js" asp-append-version="true" defer></script></body></html>
+@{
+    Layout = null;
+    var previewJson = ViewData["CmsPreviewJson"] as string;
+}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MyKicksBuddy — Perawatan Sepatu</title>
+    @if (previewJson != null)
+    {
+        <meta name="robots" content="noindex,nofollow" />
+    }
+    <link rel="stylesheet" href="~/css/landing-cms.css" asp-append-version="true" />
+</head>
+<body data-page="landing">
+    <div id="app"></div>
+    @if (previewJson != null)
+    {
+        @* The controller serializes validated content with the standard HTML-safe JSON encoder. *@
+        <script type="application/json" id="cms-preview-data">@Html.Raw(previewJson)</script>
+    }
+    <script src="~/js/landing-cms.js" asp-append-version="true" defer></script>
+</body>
+</html>

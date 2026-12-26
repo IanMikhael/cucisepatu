@@ -487,3 +487,6 @@ wwwroot/uploads/*
 
 # Private payroll payment proofs
 /App_Data/payroll-proofs/
+
+# Runtime CMS publication (preserve local store content, not source code)
+/App_Data/landing.json
