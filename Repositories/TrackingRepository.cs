@@ -24,8 +24,8 @@ public class TrackingRepository
             return null;
 
         orderCode = orderCode.Trim();
-        phone = phone.Trim();
-        if (orderCode.Length > 30 || phone.Length > 20)
+        phone = phone.Trim().Replace(" ", "").Replace("-", "");
+        if (orderCode.Length > 30 || string.IsNullOrWhiteSpace(phone) || phone.Length > 20)
             return null;
 
         const string sql = @"
@@ -33,7 +33,7 @@ public class TrackingRepository
             FROM orders o
             INNER JOIN users u ON u.id = o.customer_id
             WHERE o.order_code = @OrderCode
-              AND u.phone = @Phone
+              AND REPLACE(REPLACE(u.phone, ' ', ''), '-', '') = @Phone
               AND u.role = 'customer'
               AND u.is_active = 1;";
 
@@ -78,15 +78,7 @@ public class TrackingRepository
                 (SELECT p.method FROM payments p
                     WHERE p.order_id = o.id
                     ORDER BY (p.status = 'lunas') DESC, p.id DESC LIMIT 1) AS PaymentMethod,
-                o.created_at AS CreatedAt,
-                o.payment_expires_at AS PaymentExpiresAt,
-                CASE
-                    WHEN o.payment_status = 'belum_bayar'
-                     AND o.payment_expires_at IS NOT NULL
-                     AND o.payment_expires_at <= NOW()
-                    THEN 1
-                    ELSE 0
-                END AS PaymentDeadlinePassed
+                o.created_at AS CreatedAt
             FROM orders o
             INNER JOIN users u ON u.id = o.customer_id
             LEFT JOIN users cashier ON cashier.id = o.handled_by

@@ -25,6 +25,7 @@ public sealed class PayrollPaymentsController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [NonAction] // Superseded by fixed monthly payroll.
     public async Task<IActionResult> Approve(PayrollOperationInput input,CancellationToken ct)
     {
         if(!Admin(out var admin)) return Forbid();
@@ -48,6 +49,7 @@ public sealed class PayrollPaymentsController : Controller
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(7*1024*1024)]
     [RequestFormLimits(MultipartBodyLengthLimit=6*1024*1024)]
+    [NonAction] // Superseded by fixed monthly payroll.
     public async Task<IActionResult> Pay(PayrollPaymentInput input,CancellationToken ct)
     {
         if(!Admin(out var admin)) return Forbid();
@@ -98,6 +100,7 @@ public sealed class PayrollPaymentsController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [NonAction] // Superseded by fixed monthly payroll.
     public async Task<IActionResult> ReturnDraft(PayrollOperationInput input,CancellationToken ct)
     {
         if(!Admin(out _)) return Forbid();

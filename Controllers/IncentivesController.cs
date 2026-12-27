@@ -9,6 +9,8 @@ namespace MyKicksBuddy.Controllers;
 
 [Authorize(Roles = "admin")]
 [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+// Retained source for archive/reference only; no legacy routes are exposed.
+[NonController]
 public sealed class IncentivesController : Controller
 {
     private readonly IncentiveRepository _repository;

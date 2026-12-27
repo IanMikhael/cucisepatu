@@ -1,6 +1,21 @@
-@model List<MyKicksBuddy.Controllers.ReportsController.ReportRow>
-@using System.Globalization
-<div class="owner-table-wrap"><table><thead><tr><th>Nama</th><th>Transaksi</th><th>Pendapatan</th></tr></thead><tbody>
-@foreach(var item in Model){<tr><td>@item.Name</td><td>@item.Transactions</td><td>Rp @item.Revenue.ToString("N0",CultureInfo.GetCultureInfo("id-ID"))</td></tr>}
-@if(Model.Count==0){<tr><td colspan="3">Belum ada transaksi lunas pada periode ini.</td></tr>}
-</tbody><tfoot><tr><th>Total</th><th>@Model.Sum(x=>x.Transactions)</th><th>Rp @Model.Sum(x=>x.Revenue).ToString("N0",CultureInfo.GetCultureInfo("id-ID"))</th></tr></tfoot></table></div>
+@model MyKicksBuddy.Models.ReportTableModel
+@using MyKicksBuddy.Models
+
+<div class="rp-table-wrap">
+    <table class="rp-table">
+        <thead>
+            <tr><th scope="col">@Model.FirstColumn</th><th scope="col">Transaksi</th><th scope="col">Pendapatan</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.Rows)
+            {
+                <tr><td><strong>@item.Name</strong></td><td>@item.Transactions</td><td>@TransactionReportModel.Rp(item.Revenue)</td></tr>
+            }
+            @if (Model.Rows.Count == 0)
+            {
+                <tr><td colspan="3" class="rp-empty">Belum ada transaksi lunas pada periode ini.</td></tr>
+            }
+        </tbody>
+        <tfoot><tr><th scope="row">Total</th><td>@Model.TotalTransactions</td><td>@TransactionReportModel.Rp(Model.TotalRevenue)</td></tr></tfoot>
+    </table>
+</div>

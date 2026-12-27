@@ -1,2 +1,14 @@
-@{ Layout = null; }
-<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kelola Halaman Depan — MyKicksBuddy</title><link rel="stylesheet" href="~/css/landing-cms.css" asp-append-version="true"></head><body data-page="cms">@Html.AntiForgeryToken()<div id="app"></div><script src="~/js/landing-cms.js" asp-append-version="true" defer></script></body></html>
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Kelola Halaman Depan";
+}
+<link rel="stylesheet" href="~/css/cms-a7.css" asp-append-version="true" />
+<div id="app" class="cms-a7" data-page="cms">
+    <p role="status">Memuat konten halaman depan...</p>
+</div>
+<noscript>Aktifkan JavaScript untuk menggunakan editor halaman depan.</noscript>
+<form id="cms-preview-form" asp-controller="Cms" asp-action="Preview" method="post"
+      asp-antiforgery="true" enctype="multipart/form-data" target="_blank" rel="noopener" hidden>
+    <input type="hidden" name="payload" />
+</form>
+<script src="~/js/landing-cms.js" asp-append-version="true" defer></script>

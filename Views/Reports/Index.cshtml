@@ -1,17 +1,166 @@
-@using MyKicksBuddy.Controllers
-@using System.Globalization
+@model MyKicksBuddy.Models.TransactionReportModel
+@using MyKicksBuddy.Models
 @{
- Layout="_DashboardLayout"; ViewData["Title"]="Laporan Transaksi";
- var culture=CultureInfo.GetCultureInfo("id-ID");
- var start=(DateTime)ViewBag.Start; var end=(DateTime)ViewBag.End;
- var count=(int)ViewBag.Count; var revenue=(decimal)ViewBag.Revenue;
- var services=(List<ReportsController.ReportRow>)ViewBag.Services;
- var methods=(List<ReportsController.ReportRow>)ViewBag.Methods;
- var cashiers=(List<ReportsController.ReportRow>)ViewBag.Cashiers;
- string Rp(decimal value)=>"Rp "+value.ToString("N0",culture);
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Laporan Transaksi";
+    string Rp(decimal value) => TransactionReportModel.Rp(value);
+    var fromDate = Model.Start.ToString("yyyy-MM-dd");
+    var toDate = Model.End.ToString("yyyy-MM-dd");
 }
-<link rel="stylesheet" href="~/css/owner-reference.css" asp-append-version="true" />
-<div class="owner-page"><header class="owner-head"><div><h1>Laporan Transaksi</h1><p>Jumlah transaksi dan pendapatan dipisahkan berdasarkan pesanan lunas.</p></div><div class="owner-actions"><button type="button" class="owner-outline" onclick="window.print()">Cetak / Simpan PDF</button><a asp-action="ExportCsv" asp-route-from="@start.ToString("yyyy-MM-dd")" asp-route-to="@end.ToString("yyyy-MM-dd")" class="owner-outline">Unduh CSV (Excel)</a></div></header>
-<form class="owner-filters" method="get"><label>Mulai <input type="date" name="from" value="@start.ToString("yyyy-MM-dd")"></label><label>Sampai <input type="date" name="to" value="@end.ToString("yyyy-MM-dd")"></label><button type="submit" class="owner-primary">Terapkan</button><a asp-action="Index" asp-route-period="daily">Harian</a><a asp-action="Index" asp-route-period="weekly">Mingguan</a><a asp-action="Index" asp-route-period="monthly">Bulanan</a></form>
-<div class="owner-kpis"><article><span>Jumlah Transaksi</span><strong>@count transaksi</strong><small>Pesanan lunas pada periode ini</small></article><article><span>Total Pendapatan</span><strong>@Rp(revenue)</strong><small>Hanya pesanan berstatus lunas</small></article><article><span>Rata-rata per Transaksi</span><strong>@Rp(count==0?0:revenue/count)</strong><small>Pendapatan ÷ jumlah transaksi</small></article><article><span>Belum Lunas</span><strong>@ViewBag.Unpaid pesanan</strong><small>@Rp((decimal)ViewBag.UnpaidAmount) · tidak dihitung</small></article></div>
-<div class="owner-two"><section><h2>Rekap per Layanan</h2>@await Html.PartialAsync("_ReportTable",services)</section><div><section><h2>Rekap per Metode Pembayaran</h2>@await Html.PartialAsync("_ReportTable",methods)</section><section><h2>Rekap per Kasir</h2>@await Html.PartialAsync("_ReportTable",cashiers)</section></div></div></div>
+<link rel="stylesheet" href="~/css/reports-a4.css" asp-append-version="true" />
+
+<div class="rp-page">
+    <header class="rp-head">
+        <div><h1>Laporan Transaksi</h1><p>Jumlah transaksi (satuan transaksi) dan pendapatan (Rp) dipisahkan.</p></div>
+        <button id="rp-open-export" type="button" class="rp-outline">Unduh Laporan (PDF / Excel)</button>
+    </header>
+
+    <div class="rp-filters">
+        <span class="rp-period-label">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 10h18"/></svg>
+            @Model.RangeLabel
+        </span>
+        <a asp-action="Index" asp-route-period="daily" class="rp-pill @(Model.Period == "daily" ? "is-selected" : "")">Harian</a>
+        <a asp-action="Index" asp-route-period="weekly" class="rp-pill @(Model.Period == "weekly" ? "is-selected" : "")">Mingguan</a>
+        <a asp-action="Index" asp-route-period="monthly" class="rp-pill @(Model.Period == "monthly" ? "is-selected" : "")">Bulanan</a>
+        <details class="rp-date-picker">
+            <summary class="rp-pill @(Model.Period == "custom" ? "is-selected" : "")">Pilih Tanggal</summary>
+            <form asp-action="Index" method="get" class="rp-custom-form">
+                <input type="hidden" name="period" value="custom" />
+                <label>Mulai<input type="date" name="from" value="@fromDate" required /></label>
+                <label>Sampai<input type="date" name="to" value="@toDate" required /></label>
+                <button class="rp-primary" type="submit">Terapkan</button>
+            </form>
+        </details>
+    </div>
+    <p class="rp-basis">@TransactionReportModel.BasisNote</p>
+    @if (Model.MissingPaymentDates > 0 || Model.AmountMismatches > 0 || Model.ServiceTotalMismatch)
+    {
+        <div class="rp-warning" role="status">
+            @if (Model.MissingPaymentDates > 0)
+            {
+                <div>@Model.MissingPaymentDates pesanan lunas pada database tidak memiliki tanggal pelunasan yang dapat digunakan dan tidak dialokasikan ke periode.</div>
+            }
+            @if (Model.AmountMismatches > 0 || Model.ServiceTotalMismatch)
+            {
+                <div>Terdapat ketidaksesuaian nominal pembayaran atau subtotal layanan. Periksa data sumber.</div>
+            }
+        </div>
+    }
+
+    <div class="rp-kpis">
+        <article>
+            <div class="rp-kpi-head"><span>Jumlah Transaksi</span><span class="rp-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3v18l2-2 3 2 2-2 3 2 2-2 2 2V3l-2 2-2-2-3 2-2-2-3 2-2-2Z"/><path d="M8 9h8m-8 4h8"/></svg></span></div>
+            <strong>@Model.PaidCount transaksi</strong>
+            <small>Pesanan lunas pada periode ini</small>
+        </article>
+        <article>
+            <div class="rp-kpi-head"><span>Total Pendapatan</span><span class="rp-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg></span></div>
+            <strong>@Rp(Model.Revenue)</strong><small>Hanya pesanan berstatus Lunas</small>
+        </article>
+        <article>
+            <div class="rp-kpi-head"><span>Rata-rata per Transaksi</span><span class="rp-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18M8 17v-6m5 6V5m5 12v-8"/></svg></span></div>
+            <strong>@Rp(Model.Average)</strong><small>Pendapatan ÷ jumlah transaksi</small>
+        </article>
+        <article>
+            <div class="rp-kpi-head"><span>Belum Lunas</span><span class="rp-icon rp-icon-unpaid"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg></span></div>
+            <strong>@Model.UnpaidCount pesanan</strong><small>@Rp(Model.UnpaidAmount) · tidak dihitung</small>
+        </article>
+    </div>
+
+    <div class="rp-columns">
+        <section class="rp-section">
+            <h2>Rekap per Layanan</h2>
+            @await Html.PartialAsync("_ReportTable", Model.Services)
+            <p class="rp-footnote">@TransactionReportModel.ServiceNote</p>
+        </section>
+        <div>
+            <section class="rp-section">
+                <h2>Rekap per Metode Pembayaran</h2>
+                @await Html.PartialAsync("_ReportTable", Model.Methods)
+            </section>
+            <section class="rp-section">
+                <h2>Rekap per Kasir</h2>
+                @await Html.PartialAsync("_ReportTable", Model.Cashiers)
+            </section>
+        </div>
+    </div>
+</div>
+
+<dialog id="rp-export-dialog" class="rp-dialog" aria-labelledby="rp-export-title">
+    <div class="rp-dialog-head">
+        <div><h2 id="rp-export-title">Unduh Laporan Transaksi</h2><p>Periode @Model.RangeLabel</p></div>
+        <button type="button" id="rp-close-export" class="rp-close" aria-label="Tutup">×</button>
+    </div>
+    <div class="rp-export-grid">
+        <div class="rp-preview-scroll" aria-label="Pratinjau isi laporan">
+            <article class="rp-preview-paper">
+                <h3>LAPORAN TRANSAKSI &amp; PENDAPATAN</h3>
+                <p>MyKicksBuddy · Sleman, Yogyakarta</p>
+                <p>Periode: @Model.RangeLabel · Dicetak: @Model.GeneratedAt.ToString("d MMM yyyy, HH.mm", TransactionReportModel.Culture)</p>
+                <p class="rp-preview-basis">@TransactionReportModel.BasisNote</p>
+                @if (Model.MissingPaymentDates > 0)
+                {
+                    <p>@Model.MissingPaymentDates pesanan lunas tanpa tanggal pelunasan yang valid tidak dialokasikan ke periode.</p>
+                }
+                @if (Model.AmountMismatches > 0 || Model.ServiceTotalMismatch)
+                {
+                    <p>Periksa ketidaksesuaian nominal pembayaran atau subtotal layanan.</p>
+                }
+                <hr />
+                <section data-report-section="summary">
+                    <div class="rp-preview-kpis">
+                        <div><small>Jumlah Transaksi</small><strong>@Model.PaidCount transaksi</strong></div>
+                        <div><small>Total Pendapatan</small><strong>@Rp(Model.Revenue)</strong></div>
+                        <div><small>Belum Lunas</small><strong>@Model.UnpaidCount · @Rp(Model.UnpaidAmount)</strong></div>
+                    </div>
+                    <p>Rata-rata per transaksi: @Rp(Model.Average)</p>
+                </section>
+                <section data-report-section="services"><h4>Rekap per Layanan</h4>@await Html.PartialAsync("_ReportTable", Model.Services)<p>@TransactionReportModel.ServiceNote</p></section>
+                <section data-report-section="methods"><h4>Rekap per Metode Pembayaran</h4>@await Html.PartialAsync("_ReportTable", Model.Methods)</section>
+                <section data-report-section="cashiers"><h4>Rekap per Kasir</h4>@await Html.PartialAsync("_ReportTable", Model.Cashiers)</section>
+                <div class="rp-signature" id="rp-preview-signature">Mengetahui,<strong>@Model.OwnerName (Owner)</strong></div>
+                <section data-report-section="orders">
+                    <h4>Daftar transaksi lengkap (lampiran)</h4>
+                    <p>@Model.Orders.Count pesanan dalam lampiran. Pratinjau menampilkan maksimal 5 baris; file memuat seluruh data periode.</p>
+                    <div class="rp-table-wrap"><table class="rp-table"><thead><tr><th>No. Resi</th><th>Status</th><th>Nominal</th></tr></thead><tbody>
+                        @foreach (var item in Model.Orders.Take(5))
+                        { <tr><td>@item.OrderCode</td><td>@item.PaymentLabel</td><td>@Rp(item.Total)</td></tr> }
+                        @if (Model.Orders.Count == 0) { <tr><td colspan="3">Belum ada transaksi.</td></tr> }
+                    </tbody></table></div>
+                </section>
+            </article>
+        </div>
+        <form asp-action="Export" method="post" asp-antiforgery="true" id="rp-export-form" class="rp-export-form">
+            <input type="hidden" name="from" value="@fromDate" />
+            <input type="hidden" name="to" value="@toDate" />
+            <fieldset class="rp-export-fields">
+                <legend>Format file</legend>
+                <label class="rp-format">
+                    <input type="radio" name="format" value="pdf" checked required />
+                    <span class="rp-format-icon" aria-hidden="true">▤</span>
+                    <span><strong>PDF</strong><small>Untuk dicetak / arsip</small></span>
+                </label>
+                <label class="rp-format">
+                    <input type="radio" name="format" value="xlsx" required />
+                    <span class="rp-format-icon" aria-hidden="true">▦</span>
+                    <span><strong>Excel (.xlsx)</strong><small>Untuk diolah lebih lanjut</small></span>
+                </label>
+            </fieldset>
+            <fieldset class="rp-export-fields rp-section-checks">
+                <legend>Isi laporan</legend>
+                <label><input type="checkbox" name="sections" value="summary" checked /> Ringkasan periode</label>
+                <label><input type="checkbox" name="sections" value="services" checked /> Rekap per layanan</label>
+                <label><input type="checkbox" name="sections" value="methods" checked /> Rekap per metode pembayaran</label>
+                <label><input type="checkbox" name="sections" value="cashiers" checked /> Rekap per kasir</label>
+                <label><input type="checkbox" name="sections" value="orders" checked /> Daftar transaksi lengkap (lampiran)</label>
+            </fieldset>
+            <p id="rp-selection-error" class="rp-selection-error" hidden role="alert">Pilih minimal satu bagian laporan.</p>
+            <div class="rp-dialog-actions">
+                <button type="button" id="rp-cancel-export" class="rp-outline">Batal</button>
+                <button type="submit" id="rp-download" class="rp-primary">Unduh PDF</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+<script src="~/js/reports-a4.js" asp-append-version="true"></script>

@@ -21,7 +21,7 @@ public static class CustomerHomePresentation
 
     public static string PaymentLabel(CustomerHomeOrder order) =>
         order.PaymentStatus == "lunas" ? "Lunas" :
-        order.PaymentDeadlinePassed ? "Melewati batas bayar" :
+        order.PaymentStatus == "expired" ? "Melewati batas bayar" :
         order.PaymentStatus == "belum_bayar" ? "Belum Bayar" : "Belum diketahui";
 
     public static string PaymentMethod(CustomerHomeOrder order) => order.PaymentMethod switch

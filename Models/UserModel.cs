@@ -8,5 +8,6 @@ public class UserModel
     public string? Email { get; set; }
     public string Phone { get; set; } = string.Empty;
     public string? PasswordHash { get; set; }
+    public string? SecurityStamp { get; set; }
     public bool IsActive { get; set; }
 }
